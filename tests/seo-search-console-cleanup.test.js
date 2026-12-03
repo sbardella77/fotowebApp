@@ -6,7 +6,8 @@ import sitemap from '@/app/sitemap'
 import { GET } from '@/app/sitemap-legacy.xml/route'
 import { legacyUrls } from '@/lib/seo/legacy-urls'
 import { metadata as uploadMetadata } from '@/app/photographer-upload/layout'
-import { LOCALIZED_PUBLIC_PATHS } from '@/lib/i18n/config'
+import nextConfig from '@/next.config'
+import { LOCALES, LOCALIZED_PUBLIC_PATHS } from '@/lib/i18n/config'
 
 describe('legacy migration sitemap', () => {
   it('lists every unprefixed marketing path except the root', () => {
@@ -36,6 +37,15 @@ function request(path) {
 }
 
 describe('legacy URLs converge on their /en/… page in a single hop', () => {
+  it('configures a permanent redirect for the exact legacy wedding path', async () => {
+    const redirects = await nextConfig.redirects()
+    expect(redirects.find(({ source }) => source === '/wedding-photo-sharing')).toEqual({
+      source: '/wedding-photo-sharing',
+      destination: '/en/wedding-photo-sharing',
+      permanent: true,
+    })
+  })
+
   it('/wedding-photo-sharing 308s straight to a final /en/wedding-photo-sharing', () => {
     const first = middleware(request('/wedding-photo-sharing'))
     expect(first.status).toBe(308)
@@ -61,6 +71,19 @@ describe('legacy URLs converge on their /en/… page in a single hop', () => {
     const urls = sitemap().map((e) => e.url)
     expect(urls).toContain('https://snaprooms.app/en/wedding-photo-sharing')
     expect(urls).not.toContain('https://snaprooms.app/wedding-photo-sharing')
+  })
+})
+
+describe('wedding landing sitemap alternates', () => {
+  it('lists all localized landing URLs with the English landing as x-default', () => {
+    const expected = Object.fromEntries(
+      LOCALES.map((locale) => [locale, `https://snaprooms.app/${locale}/wedding-photo-sharing`])
+    )
+    expected['x-default'] = expected.en
+
+    const entries = sitemap().filter(({ url }) => url.endsWith('/wedding-photo-sharing'))
+    expect(entries.map(({ url }) => url)).toEqual(LOCALES.map((locale) => expected[locale]))
+    for (const entry of entries) expect(entry.alternates.languages).toEqual(expected)
   })
 })
 

@@ -19,6 +19,16 @@ const nextConfig = {
     maxInactiveAge: 10000,
     pagesBufferLength: 2,
   },
+  async redirects() {
+    return [
+      {
+        // Canonicalize this legacy landing before locale middleware or page rendering.
+        source: '/wedding-photo-sharing',
+        destination: '/en/wedding-photo-sharing',
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       {
