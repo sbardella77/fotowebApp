@@ -10,6 +10,7 @@ import { I18nProvider } from '@/components/i18n-provider'
 import { LocaleHtmlAttributes } from '@/components/locale-html-attributes'
 import { LOCALES, DEFAULT_LOCALE, LOCALE_COOKIE_NAME } from '@/lib/i18n/config'
 import { currencyForHeaders } from '@/lib/server/request-currency'
+import { getPricedDictionary } from '@/lib/i18n/priced-dictionary'
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ['latin'],
@@ -77,7 +78,7 @@ async function App({ children }) {
       <body
         className={`${spaceGrotesk.variable} ${inter.variable} ${jetbrainsMono.variable} min-h-screen bg-background font-sans text-foreground antialiased`}
       >
-        <I18nProvider initialLocale={locale} currency={currency}>
+        <I18nProvider initialLocale={locale} currency={currency} dictionary={getPricedDictionary(locale, currency)}>
           <LocaleHtmlAttributes />
           <AnalyticsProvider>
             {children}
