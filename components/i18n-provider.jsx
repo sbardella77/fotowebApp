@@ -4,12 +4,27 @@ import { createContext, useContext, useState, useCallback, useEffect, useMemo } 
 import { usePathname, useRouter } from 'next/navigation'
 import { LOCALES, DEFAULT_LOCALE, LOCALE_COOKIE_NAME, LOCALIZED_PUBLIC_PATHS } from '@/lib/i18n/config'
 import { DEFAULT_CURRENCY, normalizeCurrency, formatPrice } from '@/lib/currency'
-import { getPricedDictionary } from '@/lib/i18n/priced-dictionary'
 
 const I18nContext = createContext(null)
 
-export function I18nProvider({ children, initialLocale = DEFAULT_LOCALE, currency: currencyProp }) {
+const EMPTY_DICTIONARY = Object.freeze({})
+
+/**
+ * The dictionary is computed on the server (layouts call getPricedDictionary
+ * for the request's locale and currency) and passed in as a prop. This file
+ * must NOT import lib/i18n/dictionaries.js or priced-dictionary.js: doing so
+ * bundles all six locales (~750 KB raw) into every page's JavaScript.
+ * A language switch navigates (or reloads), and the server sends the new
+ * locale's dictionary with the re-rendered layout.
+ */
+export function I18nProvider({ children, initialLocale = DEFAULT_LOCALE, currency: currencyProp, dictionary: dictionaryProp }) {
   const [locale, setLocaleState] = useState(initialLocale)
+
+  // Follow the server: after a locale navigation the layout re-renders with
+  // the new initialLocale/dictionary props.
+  useEffect(() => {
+    setLocaleState(initialLocale)
+  }, [initialLocale])
   const router = useRouter()
   const pathname = usePathname()
 
@@ -17,8 +32,8 @@ export function I18nProvider({ children, initialLocale = DEFAULT_LOCALE, currenc
   const parent = useContext(I18nContext)
   const currency = normalizeCurrency(currencyProp || parent?.currency || DEFAULT_CURRENCY)
 
-  // {{price.*}} tokens in the dictionary are filled in the visitor's currency.
-  const dictionary = useMemo(() => getPricedDictionary(locale, currency), [locale, currency])
+  // Already priced ({{price.*}} filled in the visitor's currency) on the server.
+  const dictionary = dictionaryProp || parent?.dictionary || EMPTY_DICTIONARY
 
   const setLocale = useCallback(
     (newLocale) => {
@@ -101,7 +116,7 @@ export function useSetLocale() {
 
 export function useDictionary() {
   const ctx = useContext(I18nContext)
-  if (!ctx) return getPricedDictionary(DEFAULT_LOCALE, DEFAULT_CURRENCY)
+  if (!ctx) return EMPTY_DICTIONARY
   return ctx.dictionary
 }
 
