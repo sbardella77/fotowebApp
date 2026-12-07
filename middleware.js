@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { GA4_ENABLED } from '@/lib/analytics/ga4-config'
 import {
   LOCALES,
   DEFAULT_LOCALE,
@@ -20,7 +21,7 @@ export function buildCsp(nonce) {
     "default-src 'self'",
     // Cloudflare Turnstile (bot check on room creation): its loader script
     // and the challenge iframe both come from challenges.cloudflare.com.
-    `script-src 'self' 'nonce-${nonce}' https://challenges.cloudflare.com`,
+    `script-src 'self' 'nonce-${nonce}' https://challenges.cloudflare.com${GA4_ENABLED ? ' https://www.googletagmanager.com' : ''}`,
     "frame-src https://challenges.cloudflare.com",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://api.fontshare.com",
     "font-src 'self' https://fonts.gstatic.com https://api.fontshare.com",

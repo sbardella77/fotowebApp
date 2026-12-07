@@ -8,6 +8,8 @@ import { trackEvent, trackPageView } from '@/lib/analytics/track-client'
 import { EVENT_LANDING_VIEW } from '@/lib/analytics/events'
 import { useTranslations } from '@/components/i18n-provider'
 import { localizedPath } from '@/lib/i18n/config'
+import { GA4_ENABLED } from '@/lib/analytics/ga4-config'
+import { getGa4Copy } from '@/lib/analytics/ga4-copy'
 
 function useScrollReveal() {
   useEffect(() => {
@@ -134,6 +136,7 @@ export function PrivacyPage({ locale = 'en' }) {
                 <Bullet>{t.analyticsWithdrawal}</Bullet>
               </ul>
               <p className="mt-2 italic">{t.analyticsProcessorNote}</p>
+              {GA4_ENABLED && <p className="mt-2">{getGa4Copy(locale).privacy}</p>}
             </Section>
 
             <Section title={t.securityMeasures}>
