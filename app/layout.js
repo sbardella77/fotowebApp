@@ -1,6 +1,9 @@
 import './globals.css'
+import { Suspense } from 'react'
 import { Space_Grotesk, Inter, JetBrains_Mono } from 'next/font/google'
 import { cookies, headers } from 'next/headers'
+import { Ga4Provider } from '@/components/ga4-provider'
+import { GA4_ENABLED } from '@/lib/analytics/ga4-config'
 import { AnalyticsProvider } from '@/components/analytics-provider'
 import { CookieConsentBanner } from '@/components/cookie-consent-banner'
 import { I18nProvider } from '@/components/i18n-provider'
@@ -78,6 +81,7 @@ function App({ children }) {
           <AnalyticsProvider>
             {children}
           </AnalyticsProvider>
+          {GA4_ENABLED && <Suspense fallback={null}><Ga4Provider /></Suspense>}
           <CookieConsentBanner />
         </I18nProvider>
       </body>

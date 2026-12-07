@@ -5,6 +5,8 @@ import { useTranslations, useLocale } from '@/components/i18n-provider'
 import { localizedPath } from '@/lib/i18n/config'
 import { initPostHog, withdrawConsentAndCleanup } from '@/lib/analytics/posthog-client'
 import { CONSENT_STATES, getStoredConsentState, setStoredConsentState } from '@/lib/consent/cookie'
+import { GA4_ENABLED } from '@/lib/analytics/ga4-config'
+import { getGa4Copy } from '@/lib/analytics/ga4-copy'
 
 export const OPEN_PREFERENCES_EVENT = 'snaprooms:open-cookie-preferences'
 
@@ -92,7 +94,7 @@ export function CookieConsentBanner() {
           {t.bannerTitle}
         </h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          {t.bannerBody}{' '}
+          {t.bannerBody}{' '}{GA4_ENABLED && <>{getGa4Copy(locale).notice}{' '}</>}
           <a
             href={localizedPath(locale, '/privacy')}
             className="underline underline-offset-4 hover:text-foreground"
