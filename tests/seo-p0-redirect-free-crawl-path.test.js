@@ -98,9 +98,9 @@ describe('legacy locale-agnostic redirect remains available (backward compatibil
     }
   })
 
-  const MIDDLEWARE_SOURCE = readSource('middleware.js')
+  const MIDDLEWARE_SOURCE = readSource('proxy.js')
 
-  it('middleware.js redirect logic for locale-agnostic public paths is unchanged', () => {
+  it('proxy.js (formerly middleware.js) redirect logic for locale-agnostic public paths is unchanged', () => {
     expect(MIDDLEWARE_SOURCE).toContain('LOCALIZED_PUBLIC_PATHS')
     expect(MIDDLEWARE_SOURCE).toContain('NextResponse.redirect(newUrl)')
   })

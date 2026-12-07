@@ -44,7 +44,7 @@ who run these events for clients.
   and download derivatives server-side.
 - **Stripe** Checkout + webhooks handle billing (event-level and
   account-level upgrades, Original Quality unlocks).
-- `middleware.js` handles locale detection/redirects for public marketing
+- `proxy.js` (Next 16 rename of `middleware.js`) handles locale detection/redirects for public marketing
   pages and leaves the app, API, and dashboard routes untouched.
 
 ## Technology Stack
@@ -81,7 +81,7 @@ public/         Static assets, brand assets, marketing placeholder images
 scripts/        Operational/maintenance scripts (see Operational Tooling)
 tests/          Vitest test suite
 docs/           Operational runbooks and design docs (see Additional Documentation)
-middleware.js   Locale detection/redirect for public marketing routes
+proxy.js        Locale detection/redirect for public marketing routes
 ```
 
 ## Environments
@@ -399,7 +399,7 @@ Public marketing pages are localized for five locales, configured in
 
 `en` (default), `de`, `it`, `fr`, `es`
 
-`middleware.js` detects and redirects unprefixed public marketing paths
+`proxy.js` detects and redirects unprefixed public marketing paths
 to a locale-prefixed URL and persists the choice in a cookie; the API,
 dashboard, admin, and event/guest routes are explicitly excluded from
 locale redirection.

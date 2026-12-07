@@ -9,8 +9,9 @@ export const alt = 'SnapRooms'
 export const size = { width: 1200, height: 630 }
 export const contentType = 'image/png'
 
-export default function OpengraphImage({ params }) {
-  const locale = LOCALES.includes(params?.locale) ? params.locale : DEFAULT_LOCALE
+export default async function OpengraphImage({ params }) {
+  const { locale: requestedLocale } = (await params) ?? {}
+  const locale = LOCALES.includes(requestedLocale) ? requestedLocale : DEFAULT_LOCALE
   const t = getDictionary(locale)
   const badge = t.landing.badge
 

@@ -41,7 +41,7 @@ describe('GA4 Basic Consent Mode', () => {
     vi.stubEnv('NEXT_PUBLIC_GA4_MEASUREMENT_ID', '563581910')
     consent.accepted = true
     const { syncGa4 } = await import('@/lib/analytics/ga4-client')
-    const { buildCsp } = await import('@/middleware')
+    const { buildCsp } = await import('@/proxy')
     const { CONSENT_POLICY_VERSION } = await import('@/lib/consent/state')
     syncGa4()
     expect(scripts).toEqual([])
@@ -52,7 +52,7 @@ describe('GA4 Basic Consent Mode', () => {
 
   it('loads one tag after consent, denies ads, and sends a sanitized landing view', async () => {
     const { syncGa4 } = await import('@/lib/analytics/ga4-client')
-    const { buildCsp } = await import('@/middleware')
+    const { buildCsp } = await import('@/proxy')
     loc.search = '?utm_source=chatgpt.com'
     consent.accepted = true
     syncGa4()

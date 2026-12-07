@@ -6,7 +6,8 @@ import { JsonLd } from '@/lib/structured-data/json-ld'
 import { getMarketingPageGraph } from '@/lib/structured-data/page-graph'
 import { withSocialMetadata } from '@/lib/seo/social-metadata'
 
-export async function generateMetadata({ params }) {
+export async function generateMetadata(props) {
+  const params = await props.params
   const { locale } = params
   if (!LOCALES.includes(locale)) notFound()
   const t = getDictionary(locale)
@@ -28,7 +29,8 @@ export async function generateMetadata({ params }) {
   })
 }
 
-export default function Privacy({ params }) {
+export default async function Privacy(props) {
+  const params = await props.params
   const { locale } = params
   if (!LOCALES.includes(locale)) notFound()
   const t = getDictionary(locale)

@@ -14,6 +14,10 @@ import { legacyUrls } from '@/lib/seo/legacy-urls'
 // Remove this route (and its robots.txt entry) once URL Inspection reports
 // every URL below as "Page with redirect" (or not indexed) and
 // /en/wedding-photo-sharing as its own Google-selected canonical.
+// Next 14 prerendered argument-less GET handlers; Next 15+ renders them per
+// request unless opted in. Keep this one static, as it was.
+export const dynamic = 'force-static'
+
 export function GET() {
   const body = [
     '<?xml version="1.0" encoding="UTF-8"?>',

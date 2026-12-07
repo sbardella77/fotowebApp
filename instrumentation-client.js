@@ -1,3 +1,6 @@
+// Client-side Sentry init. Formerly sentry.client.config.js, which the Sentry
+// webpack plugin injected into the client bundle; Turbopack (the Next 16
+// default bundler) does not run that plugin, so Next loads this file instead.
 import * as Sentry from '@sentry/nextjs'
 
 Sentry.init({

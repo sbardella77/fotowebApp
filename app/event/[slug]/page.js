@@ -16,7 +16,8 @@ const lookupEvent = cache(async (slug) => {
   }
 })
 
-export async function generateMetadata({ params }) {
+export async function generateMetadata(props) {
+  const params = await props.params
   const { slug } = params
 
   let event = null
@@ -71,7 +72,9 @@ export async function generateMetadata({ params }) {
   }
 }
 
-export default async function EventPage({ params, searchParams }) {
+export default async function EventPage(props) {
+  const searchParams = await props.searchParams
+  const params = await props.params
   const { slug } = params
   const { event, unavailable } = await lookupEvent(slug)
   // Missing room → real HTTP 404 (rendered by ./not-found.js); if the
