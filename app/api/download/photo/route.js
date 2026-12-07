@@ -13,6 +13,7 @@ import {
   DerivativePendingError,
 } from '@/lib/server/download-derivative'
 import { checkRateLimit, getClientIp, hashIdentifier, RATE_LIMITS } from '@/lib/server/rate-limiter'
+import { debugLog } from '@/lib/server/debug-log'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 20
@@ -88,7 +89,7 @@ export async function GET(request) {
       representation.extension ? { extension: representation.extension } : {},
     )
 
-    console.log(`${logPrefix} event=${event.slug} photo=${photo.id} type=${type} representation=${representation.representation} durationMs=${Date.now() - start}`)
+    debugLog(`${logPrefix} event=${event.slug} photo=${photo.id} type=${type} representation=${representation.representation} durationMs=${Date.now() - start}`)
 
     // Streamed, not a buffered body: buffered function responses are capped
     // at 4.5 MB on Vercel, and original phone photos are often larger.
