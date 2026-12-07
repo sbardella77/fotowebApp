@@ -1357,7 +1357,7 @@ const getAdminEvent = async (request, slug) => {
   // getEvent() is also the direct PUBLIC handler for GET /events/:slug; see
   // listAdminEvents above for why headers are stripped here rather than
   // changing the shared handler.
-  return stripPublicCorsHeaders(await getEvent(slug, { includeHidden: true }))
+  return stripPublicCorsHeaders(await getEvent(slug, { includeHidden: true, includeOwnerFields: true }))
 }
 
 // Maps a PostHogQueryError category to a safe HTTP status. The upstream
