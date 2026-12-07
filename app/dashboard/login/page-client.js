@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { sanitizeInternalRedirect } from '@/lib/safe-redirect'
 import { useRouter } from 'next/navigation'
 import { Eye, EyeOff, Loader2 } from 'lucide-react'
 import { SnapRoomsIcon } from '@/components/marketing/logo'
@@ -78,7 +79,7 @@ export default function LoginPageClient({ redirect = '/dashboard' }) {
 
       const ownerAnalyticsId = getOwnerAnalyticsId(payload.ownerId)
       if (ownerAnalyticsId) identifyUser(ownerAnalyticsId)
-      router.push(redirect.startsWith('/') && !redirect.startsWith('//') ? redirect : '/dashboard')
+      router.push(sanitizeInternalRedirect(redirect))
     } catch (error) {
       if (process.env.NODE_ENV === 'development') {
         console.warn('[login] error', error.message)

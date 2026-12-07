@@ -1110,6 +1110,23 @@ export default function DashboardPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authState.authenticated])
 
+  // Deep link from the pricing page (directly, or via sign-in):
+  // /dashboard?upgrade=professional&from=pricing[&billing=annual] opens the
+  // Professional checkout with the interval the visitor picked.
+  useEffect(() => {
+    if (!authState.authenticated || typeof window === 'undefined') return
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('upgrade') !== 'professional') return
+    openProfessionalUpgradeModal({
+      entryPoint: 'pricing_page',
+      upsellType: 'professional_account',
+      upsellSource: params.get('from') === 'pricing' ? 'pricing_page' : 'deep_link',
+      preselectedBillingInterval: params.get('billing') === 'annual' ? 'annual' : 'monthly',
+    })
+    router.replace('/dashboard', { scroll: false })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authState.authenticated])
+
   useEffect(() => {
     if (typeof window === 'undefined') return
     const params = new URLSearchParams(window.location.search)
