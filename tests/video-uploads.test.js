@@ -16,7 +16,7 @@ vi.mock('@/lib/server/gallery-repository', () => ({
 const { getEffectiveEventAccessState } = vi.hoisted(() => ({ getEffectiveEventAccessState: vi.fn() }))
 vi.mock('@/lib/server/event-access', () => ({ getEffectiveEventAccessState }))
 
-import { handleMuxWebhook, initVideoUpload, syncVideoAsset } from '@/lib/server/video-uploads'
+import { MAX_VIDEOS_PER_EVENT, handleMuxWebhook, initVideoUpload, reserveVideoSlot, syncVideoAsset } from '@/lib/server/video-uploads'
 import { isStaticRenditionReady, verifyMuxWebhookSignature } from '@/lib/server/mux'
 import { toGuestVideoFields } from '@/lib/server/guest-video-fields'
 import { deleteEventScopedStoredFile } from '@/lib/server/event-scoped-storage-delete'
@@ -77,7 +77,9 @@ describe('initVideoUpload', () => {
       photo: { count: vi.fn().mockResolvedValue(0), create: vi.fn().mockResolvedValue({}) },
       event: { update: vi.fn().mockResolvedValue({}) },
       eventMoment: { findFirst: vi.fn() },
+      $executeRaw: vi.fn().mockResolvedValue(1),
     }
+    prisma.$transaction = vi.fn(async (fn) => fn(prisma))
     getPrismaClient.mockResolvedValue(prisma)
     getEffectiveEventAccessState.mockResolvedValue({ isFree: false })
     const fetchSpy = vi.fn(async () => ({ ok: true, json: async () => ({ data: { id: 'up123', url: 'https://storage.mux.com/up' } }) }))
@@ -102,6 +104,31 @@ describe('initVideoUpload', () => {
       displayDerivativeStatus: 'PENDING',
       url: 'mux://events/party/upload-up123',
     })
+  })
+})
+
+describe('reserveVideoSlot (atomic per-event video quota)', () => {
+  const makeTx = (count) => ({
+    $executeRaw: vi.fn().mockResolvedValue(1),
+    photo: { count: vi.fn().mockResolvedValue(count), create: vi.fn().mockResolvedValue({}) },
+  })
+
+  it('takes a per-event advisory lock before counting and inserting', async () => {
+    const tx = makeTx(10)
+    const prisma = { $transaction: vi.fn(async (fn) => fn(tx)) }
+    await expect(reserveVideoSlot(prisma, 'ev1', { id: 'v1' })).resolves.toBe(true)
+    const lockSql = tx.$executeRaw.mock.calls[0][0].join('?')
+    expect(lockSql).toContain('pg_advisory_xact_lock(hashtext(')
+    expect(tx.$executeRaw.mock.calls[0][1]).toBe('video-quota:ev1')
+    expect(tx.$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(tx.photo.count.mock.invocationCallOrder[0])
+    expect(tx.photo.create).toHaveBeenCalledWith({ data: { id: 'v1' } })
+  })
+
+  it('refuses the slot when the room is already full, without inserting', async () => {
+    const tx = makeTx(MAX_VIDEOS_PER_EVENT)
+    const prisma = { $transaction: vi.fn(async (fn) => fn(tx)) }
+    await expect(reserveVideoSlot(prisma, 'ev1', { id: 'v1' })).resolves.toBe(false)
+    expect(tx.photo.create).not.toHaveBeenCalled()
   })
 })
 

@@ -87,3 +87,24 @@ describe('createEvent — Turnstile gate', () => {
     expect(verifyTurnstileToken).not.toHaveBeenCalled()
   })
 })
+
+describe('createEvent — Turnstile degraded mode is observable', () => {
+  it('emits security_check_degraded when the challenge passes only because Cloudflare was unreachable', async () => {
+    const { trackServerEvent } = await import('@/lib/analytics/track-server')
+    verifyTurnstileToken.mockResolvedValue({ success: true, failOpen: true })
+    const response = await createEvent(makeRequest({ name: 'Party', ownerEmail: 'a@b.com', turnstileToken: 'tok' }))
+    expect(response.status).toBe(201)
+    expect(trackServerEvent).toHaveBeenCalledWith(
+      'security_check_degraded',
+      { check: 'turnstile', route: 'create_event' },
+      expect.objectContaining({ personProfile: false })
+    )
+  })
+
+  it('does not emit it on a normal pass', async () => {
+    const { trackServerEvent } = await import('@/lib/analytics/track-server')
+    verifyTurnstileToken.mockResolvedValue({ success: true })
+    await createEvent(makeRequest({ name: 'Party', ownerEmail: 'a@b.com', turnstileToken: 'tok' }))
+    expect(trackServerEvent).not.toHaveBeenCalledWith('security_check_degraded', expect.anything(), expect.anything())
+  })
+})

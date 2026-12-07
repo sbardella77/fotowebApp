@@ -73,6 +73,8 @@ import { GalleryBlockedModal } from '@/components/room/gallery-blocked-modal'
 import { nextRoomPollDelay } from '@/lib/room-poll'
 import { UNVERIFIED_PHOTO_LIMIT } from '@/lib/email-verification'
 import { downloadGalleryZip } from '@/lib/client/gallery-zip-download'
+import { MAX_VIDEO_FILE_SIZE_BYTES, isVideoDurationOverClientLimit, isVideoRejectedForLength } from '@/lib/video-limits'
+import { readVideoDurationSec } from '@/lib/client/video-duration'
 
 const CHUNK_SIZE = 1024 * 1024
 
@@ -89,7 +91,7 @@ function isSupportedImageFile(file) {
 
 const SUPPORTED_VIDEO_MIME_TYPES = ['video/mp4', 'video/quicktime', 'video/webm']
 const VIDEO_MIME_BY_EXTENSION = { '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.mov': 'video/quicktime', '.webm': 'video/webm' }
-const MAX_VIDEO_SIZE = 150 * 1024 * 1024
+const MAX_VIDEO_SIZE = MAX_VIDEO_FILE_SIZE_BYTES
 // Fast while a fresh upload is likely to flip (Mux usually needs 5-20 s),
 // then back off.
 const VIDEO_POLL_FAST_MS = 2000
@@ -632,12 +634,15 @@ export default function RoomPageClient({ slug, isNew, needsEmailVerification = f
     input.value = ''
     setUploadSuccess(false); setUploadFormatError(''); setShowViralSection(false); setPhotoLimitError(null)
     const supportedFiles = []; const unsupportedFiles = []; const oversizedFiles = []
-    const blockedVideos = []
+    const blockedVideos = []; const tooLongVideos = []
     for (const file of fileList) {
       if (getVideoMimeType(file)) {
         // Server enforces this too; checking here just gives a clear message.
         if (eventAccess.isFree) { blockedVideos.push(file) }
         else if (file.size > MAX_VIDEO_SIZE) { oversizedFiles.push(file) }
+        // Duration is checked here for an immediate, clear message; the
+        // server re-checks after processing (authoritative).
+        else if (isVideoDurationOverClientLimit(await readVideoDurationSec(file))) { tooLongVideos.push(file) }
         else { supportedFiles.push(file) }
       }
       else if (!isSupportedImageFile(file)) { unsupportedFiles.push(file) }
@@ -651,6 +656,10 @@ export default function RoomPageClient({ slug, isNew, needsEmailVerification = f
     if (unsupportedFiles.length > 0) {
       setUploadFormatError(unsupportedFiles.length === 1 ? t.unsupportedFormatSingular : t.unsupportedFormatPlural)
       trackEvent(EVENT_UPLOAD_FILE_REJECTED, { room_slug: activeEvent?.slug, rejected_count: unsupportedFiles.length })
+    }
+    if (tooLongVideos.length > 0) {
+      setUploadFormatError(t.videoTooLarge)
+      trackEvent(EVENT_UPLOAD_FILE_REJECTED, { room_slug: activeEvent?.slug, rejected_count: tooLongVideos.length, reason: 'video_too_long' })
     }
     if (oversizedFiles.length > 0) {
       setUploadFormatError(oversizedFiles.some(getVideoMimeType) ? t.videoTooLarge : t.fileTooLarge)
@@ -775,7 +784,9 @@ export default function RoomPageClient({ slug, isNew, needsEmailVerification = f
     if (allSucceeded) {
       setUploadSuccess(true)
       setUploads([])
-      setShowViralSection(true); showToast(t.uploadSuccess)
+      // Video bytes reaching Mux is not the finish line: they still need
+      // processing (and can still be refused for length), so say so.
+      setShowViralSection(true); showToast(filesToUpload.some(getVideoMimeType) ? (t.uploadSuccessVideoProcessing || t.uploadSuccess) : t.uploadSuccess)
       if (uploadCompletedTracked.current) { trackEvent(EVENT_SECOND_UPLOAD_COMPLETED, { room_slug: activeEvent?.slug, batch_size: filesToUpload.length, ...funnelProps }) }
       else { uploadCompletedTracked.current = true; trackEvent(EVENT_UPLOAD_COMPLETED, { room_slug: activeEvent?.slug, batch_size: filesToUpload.length, ...funnelProps }) }
       await refreshGalleryAfterUpload()
@@ -856,6 +867,12 @@ export default function RoomPageClient({ slug, isNew, needsEmailVerification = f
       if (localUrl && photo.videoStatus === 'READY') {
         URL.revokeObjectURL(localUrl)
         localVideoUrlsRef.current.delete(photo.id)
+      } else if (localUrl && photo.videoStatus === 'FAILED') {
+        // This tab uploaded it and processing refused it: tell the uploader
+        // why it is not in the gallery instead of letting it vanish.
+        URL.revokeObjectURL(localUrl)
+        localVideoUrlsRef.current.delete(photo.id)
+        showToast(isVideoRejectedForLength(photo) ? (t.videoRejectedTooLong || t.videoFailed) : t.videoFailed, 'error')
       }
     }
   }, [photos])
