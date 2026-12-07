@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { NextRequest } from 'next/server'
-import { middleware, buildCsp } from '@/middleware'
+import { proxy as middleware, buildCsp } from '@/proxy'
 
 function makeRequest(path) {
   return new NextRequest(new URL(path, 'https://snaprooms.app'))

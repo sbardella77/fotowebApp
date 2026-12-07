@@ -45,7 +45,7 @@ export function buildCsp(nonce) {
  *   Server Components via the x-nonce request header and echoed back in the
  *   Content-Security-Policy response header.
  */
-export function middleware(request) {
+export function proxy(request) {
   const { pathname } = request.nextUrl
 
   // Skip static files and Next.js internals — not HTML, no nonce/CSP needed.

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { NextRequest } from 'next/server'
-import { middleware } from '@/middleware'
+import { proxy as middleware } from '@/proxy'
 import sitemap from '@/app/sitemap'
 import { LOCALES, LOCALIZED_PUBLIC_PATHS } from '@/lib/i18n/config'
 import { ARTICLES, ARTICLE_PAGE_LABELS, ARTICLE_SECTION_LABEL, getArticle, getArticleAlternates, getArticlesForLocale } from '@/lib/content/articles'

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { NextRequest } from 'next/server'
-import { middleware } from '@/middleware'
+import { proxy as middleware } from '@/proxy'
 import robots from '@/app/robots'
 import sitemap from '@/app/sitemap'
 import { GET } from '@/app/sitemap-legacy.xml/route'
