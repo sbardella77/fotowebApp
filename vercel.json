@@ -33,6 +33,10 @@
       "schedule": "0 9 * * *"
     },
     {
+      "path": "/api/cron/delete-expired-events",
+      "schedule": "0 10 * * *"
+    },
+    {
       "path": "/api/cron/reconcile-videos",
       "schedule": "*/15 * * * *"
     }

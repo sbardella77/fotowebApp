@@ -77,13 +77,16 @@ Status of the 4-step pipeline:
 
 1. **Implemented** — `app/api/cron/mark-expired-events` (daily) finds expired events (reusing `resolveEventRetentionState`, the same resolver the dashboard UI uses) and sets `Event.expiredAt`. The flag is reversible: a later run clears it back to `null` if the event is no longer expired (plan upgrade, Vault extension, `archiveLocked` set). It never touches `Photo`, `PrivateAsset`, or any stored blob.
 2. **Implemented separately** — reminder emails at T-30/T-7/T-0 days (`app/api/cron/notify-event-expiring`, a separate change — see PR history for its own status).
-3. **Not implemented** — after an additional grace period (e.g. 7–14 days), soft-delete blobs and DB records.
+3. **Implemented, off by default** — `app/api/cron/delete-expired-events` (daily, 10:00 UTC, after marking) permanently deletes events **15 days after expiry** (owner decision, 2026-12-07), through the same `deleteEventAndStorage` path as a manual delete (DB row first, then photos, videos on Mux, private assets, cover, derivatives). Logic and safeguards: `lib/server/expired-event-deletion.js`.
+   - **Kill switch / start date:** nothing is deleted unless `EXPIRED_EVENT_DELETION_ENABLED_AT` (ISO date, in the past) is set; otherwise every run is a dry run that reports how many events would be deletable (ops alert `ops:retention:deletion_dry_run`).
+   - **Clock:** deletion is due 15 days after the later of `expiredAt` and the enable date, so events that expired before activation still get 15 full days.
+   - Expiry is re-resolved at deletion time (upgrade / Vault / `archiveLocked` saves the event); at most 25 deletions per run; ids-only audit logs and a summary ops alert.
 
-**Important:** No destructive cleanup is enabled yet. `expiredAt` is informational/reversible bookkeeping only, not a trigger for any deletion. **Legal review is still required** before step 3 (or any other destructive cleanup) is implemented — see below.
+**Before enabling:** have the Terms/Privacy wording (already updated to state the 15-day deletion) validated, review a dry-run report, and consider a one-off notice to owners of events that are already expired.
 
 ## GDPR / Privacy Notes
 
 - Users can download their data at any time from the dashboard.
 - We do not promise "forever" or unlimited storage in any public copy.
 - The Privacy Policy and Terms have been updated with plan-based retention language and a reminder clause.
-- **Legal review required** before commercial launch of automated deletion.
+- **Legal review required** before setting `EXPIRED_EVENT_DELETION_ENABLED_AT` in production.
