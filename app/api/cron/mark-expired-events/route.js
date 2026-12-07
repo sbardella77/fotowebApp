@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getPrismaClient } from '@/lib/server/prisma-client'
-import { resolveEventRetentionState } from '@/lib/event-retention'
+import { resolveEventRetentionState, FREE_RETENTION_DAYS } from '@/lib/event-retention'
 import { sendOpsAlert } from '@/lib/server/ops-alerts'
 
 export const dynamic = 'force-dynamic'
@@ -40,9 +40,17 @@ async function runMarking() {
   const start = Date.now()
 
   try {
+    // No event can expire earlier than FREE_RETENTION_DAYS after creation
+    // (see lib/event-retention.js), so younger events are skipped in SQL.
+    // Already-marked ones are always re-checked so a reversal (upgrade,
+    // Vault) can clear the flag.
+    const oldestUnexpirable = new Date(Date.now() - FREE_RETENTION_DAYS * 24 * 60 * 60 * 1000)
     const events = await prisma.event.findMany({
-      where: { archiveLocked: false },
-      include: { owner: true },
+      where: {
+        archiveLocked: false,
+        OR: [{ createdAt: { lte: oldestUnexpirable } }, { expiredAt: { not: null } }],
+      },
+      include: { owner: { select: { plan: true, subscriptionCanceledAt: true } } },
     })
 
     let marked = 0
