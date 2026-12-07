@@ -10,14 +10,17 @@ import { getEvent, updateEvent, deleteEvent } from '@/lib/server/event-routes'
 // getEvent still lives in lib/server/event-routes.js (not inlined here)
 // because the admin-session-wrapped GET /api/admin/events/:slug endpoint —
 // still served by the catch-all — delegates to the same function.
-export async function GET(request, { params }) {
+export async function GET(request, props) {
+  const params = await props.params
   return getEvent(params.slug, { request })
 }
 
-export async function PATCH(request, { params }) {
+export async function PATCH(request, props) {
+  const params = await props.params
   return updateEvent(request, params.slug)
 }
 
-export async function DELETE(request, { params }) {
+export async function DELETE(request, props) {
+  const params = await props.params
   return deleteEvent(request, params.slug)
 }

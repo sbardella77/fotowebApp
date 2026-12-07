@@ -8,7 +8,8 @@ import { collectFaqPairs } from '@/lib/structured-data/faq'
 import { withSocialMetadata } from '@/lib/seo/social-metadata'
 import { getRequestCurrency } from '@/lib/server/request-currency'
 
-export async function generateMetadata({ params }) {
+export async function generateMetadata(props) {
+  const params = await props.params
   const { locale } = params
   if (!LOCALES.includes(locale)) notFound()
   const t = getDictionary(locale)
@@ -30,12 +31,13 @@ export async function generateMetadata({ params }) {
   })
 }
 
-export default function WeddingPhotoSharing({ params }) {
+export default async function WeddingPhotoSharing(props) {
+  const params = await props.params
   const { locale } = params
   if (!LOCALES.includes(locale)) notFound()
   // Visible FAQ answers quote prices in the visitor currency; the FAQPage
   // schema must say the same.
-  const t = getDictionary(locale, getRequestCurrency())
+  const t = getDictionary(locale, await getRequestCurrency())
   const graph = getMarketingPageGraph({
     locale,
     path: '/wedding-photo-sharing',

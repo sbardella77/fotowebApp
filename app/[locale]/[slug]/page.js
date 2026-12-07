@@ -16,7 +16,8 @@ export function generateStaticParams() {
   return ARTICLES.map(({ locale, slug }) => ({ locale, slug }))
 }
 
-export async function generateMetadata({ params }) {
+export async function generateMetadata(props) {
+  const params = await props.params
   const article = getArticle(params.locale, params.slug)
   if (!article) notFound()
   return withSocialMetadata(article.locale, {
@@ -29,10 +30,11 @@ export async function generateMetadata({ params }) {
   })
 }
 
-export default function ArticleRoute({ params }) {
+export default async function ArticleRoute(props) {
+  const params = await props.params
   const source = getArticle(params.locale, params.slug)
   if (!source) notFound()
-  const article = fillPriceTokensDeep(source, getRequestCurrency(), source.locale)
+  const article = fillPriceTokensDeep(source, await getRequestCurrency(), source.locale)
   const graph = getMarketingPageGraph({
     locale: article.locale,
     path: `/${article.slug}`,

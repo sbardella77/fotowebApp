@@ -2513,7 +2513,7 @@ export async function OPTIONS() {
 }
 
 async function handleRoute(request, { params }) {
-  const segments = getSegments(params)
+  const segments = getSegments(await params)
   const method = request.method
   const route = `/${segments.join('/')}`
   const startTime = Date.now()

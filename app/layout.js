@@ -62,11 +62,12 @@ export const viewport = {
   themeColor: '#F8F6F1',
 }
 
-function App({ children }) {
-  const cookieLocale = cookies().get(LOCALE_COOKIE_NAME)?.value
+async function App({ children }) {
+  const cookieLocale = (await cookies()).get(LOCALE_COOKIE_NAME)?.value
   const locale = LOCALES.includes(cookieLocale) ? cookieLocale : DEFAULT_LOCALE
-  const nonce = headers().get('x-nonce')
-  const currency = currencyForHeaders(headers())
+  const headerList = await headers()
+  const nonce = headerList.get('x-nonce')
+  const currency = currencyForHeaders(headerList)
 
   return (
     <html lang={locale} suppressHydrationWarning>

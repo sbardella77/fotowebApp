@@ -9,7 +9,8 @@ import { collectFaqPairs } from '@/lib/structured-data/faq'
 import { withSocialMetadata } from '@/lib/seo/social-metadata'
 import { getRequestCurrency } from '@/lib/server/request-currency'
 
-export async function generateMetadata({ params }) {
+export async function generateMetadata(props) {
+  const params = await props.params
   const { locale } = params
   if (!LOCALES.includes(locale)) notFound()
   const t = getDictionary(locale)
@@ -33,7 +34,9 @@ export async function generateMetadata({ params }) {
 
 export const dynamic = 'force-dynamic'
 
-export default function Pricing({ params, searchParams }) {
+export default async function Pricing(props) {
+  const searchParams = await props.searchParams
+  const params = await props.params
   const { locale } = params
   if (!LOCALES.includes(locale)) notFound()
   const fromDashboard = searchParams?.from === 'dashboard'
@@ -42,7 +45,7 @@ export default function Pricing({ params, searchParams }) {
   const billingInterval = searchParams?.billing === 'annual' ? 'annual' : null
   // Visible FAQ answers quote prices in the visitor currency; the FAQPage
   // schema must say the same.
-  const t = getDictionary(locale, getRequestCurrency())
+  const t = getDictionary(locale, await getRequestCurrency())
   const graph = getMarketingPageGraph({
     locale,
     path: '/pricing',
