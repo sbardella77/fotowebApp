@@ -1,6 +1,20 @@
+import { cache } from 'react'
+import { notFound } from 'next/navigation'
 import RoomPageClient from '@/components/room-page-client'
 import { getGalleryRepository } from '@/lib/server/gallery-repository'
 import { resolveEventSocialImageSafe } from '@/lib/server/event-social-image'
+
+// One lookup per request, shared by generateMetadata and the page.
+// `unavailable` (DB error) is distinct from "does not exist": a transient
+// outage must never turn a real room into a 404.
+const lookupEvent = cache(async (slug) => {
+  try {
+    const repository = await getGalleryRepository()
+    return { event: await repository.getEventBySlug(slug), unavailable: false }
+  } catch {
+    return { event: null, unavailable: true }
+  }
+})
 
 export async function generateMetadata({ params }) {
   const { slug } = params
@@ -9,7 +23,7 @@ export async function generateMetadata({ params }) {
   let visiblePhotos = []
   try {
     const repository = await getGalleryRepository()
-    event = await repository.getEventBySlug(slug)
+    event = (await lookupEvent(slug)).event
     if (event) {
       // Raw rows (id/status/displayDerivativeStatus) for
       // resolveEventSocialImageSafe's OWN safe resolution — deliberately
@@ -57,7 +71,11 @@ export async function generateMetadata({ params }) {
   }
 }
 
-export default function EventPage({ params, searchParams }) {
+export default async function EventPage({ params, searchParams }) {
   const { slug } = params
+  const { event, unavailable } = await lookupEvent(slug)
+  // Missing room → real HTTP 404 (rendered by ./not-found.js); if the
+  // lookup itself failed, fall through and let the client retry.
+  if (!event && !unavailable) notFound()
   return <RoomPageClient slug={slug} isNew={searchParams?.new === '1'} needsEmailVerification={searchParams?.verify === '1'} />
 }
