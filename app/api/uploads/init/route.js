@@ -46,7 +46,7 @@ export async function POST(request) {
 
   const payload = uploadInitSchema.parse(await request.json())
   const repository = await getGalleryRepository()
-  const event = await repository.getEventBySlug(payload.eventSlug)
+  const event = await repository.getEventBySlug(payload.eventSlug, { lite: true })
 
   if (!event) {
     return json({ error: 'Event not found' }, 404)

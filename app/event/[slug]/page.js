@@ -10,7 +10,7 @@ import { resolveEventSocialImageSafe } from '@/lib/server/event-social-image'
 const lookupEvent = cache(async (slug) => {
   try {
     const repository = await getGalleryRepository()
-    return { event: await repository.getEventBySlug(slug), unavailable: false }
+    return { event: await repository.getEventBySlug(slug, { lite: true }), unavailable: false }
   } catch {
     return { event: null, unavailable: true }
   }
