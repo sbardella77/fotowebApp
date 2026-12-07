@@ -72,6 +72,7 @@ import { StickyUploadCta } from '@/components/room/sticky-upload-cta'
 import { GalleryBlockedModal } from '@/components/room/gallery-blocked-modal'
 import { nextRoomPollDelay } from '@/lib/room-poll'
 import { UNVERIFIED_PHOTO_LIMIT } from '@/lib/email-verification'
+import { downloadGalleryZip } from '@/lib/client/gallery-zip-download'
 
 const CHUNK_SIZE = 1024 * 1024
 
@@ -959,46 +960,28 @@ export default function RoomPageClient({ slug, isNew, needsEmailVerification = f
     setGalleryDownloadBusy(true)
     trackEvent(EVENT_GALLERY_DOWNLOAD_CLICKED, { room_slug: activeEvent.slug, source: 'room_page' })
 
-    // Sync download for small galleries (immediate)
-    if ((activeEvent.photoCount || 0) <= 200) {
-      try {
-        const response = await fetch(`/api/download/gallery?eventSlug=${encodeURIComponent(activeEvent.slug)}`)
-        if (response.status === 403) {
-          trackEvent(EVENT_GALLERY_DOWNLOAD_BLOCKED, { room_slug: activeEvent.slug, source: 'room_page', reason: 'free_plan' })
-          showToast(t.galleryDownloadLocked, 'error')
-          setGalleryDownloadBusy(false)
-          return
-        }
-        if (!response.ok) {
-          throw new Error(`Download failed: ${response.status}`)
-        }
-        const blob = await response.blob()
-        const url = window.URL.createObjectURL(blob)
-        const contentDisposition = response.headers.get('content-disposition')
-        const fileNameMatch = contentDisposition?.match(/filename="([^"]+)"/)
-        const fileName = fileNameMatch ? decodeURIComponent(fileNameMatch[1]) : `${activeEvent.name || activeEvent.slug}_gallery.zip`
-        const link = document.createElement('a')
-        link.href = url
-        link.download = fileName
-        document.body.appendChild(link)
-        link.click()
-        document.body.removeChild(link)
-        window.URL.revokeObjectURL(url)
-        trackEvent(EVENT_GALLERY_DOWNLOAD_COMPLETED, { room_slug: activeEvent.slug, source: 'room_page', photo_count: galleryPhotos.length })
-        showToast(t.galleryDownloadStarted, 'success')
-      } catch (err) {
-        console.error('[room] gallery download failed:', err)
-        showToast(t.galleryDownloadFailed, 'error')
-      } finally {
-        setGalleryDownloadBusy(false)
+    try {
+      const result = await downloadGalleryZip(activeEvent.slug, {
+        fallbackName: `${activeEvent.name || activeEvent.slug}_gallery`,
+        onSummary: ({ totalParts }) => {
+          if (totalParts > 1) {
+            showToast((t.galleryDownloadParts || 'Large gallery: downloading {total} ZIP files of up to 200 photos each.').replace('{total}', String(totalParts)), 'success')
+          }
+        },
+      })
+      if (result.status === 'locked') {
+        trackEvent(EVENT_GALLERY_DOWNLOAD_BLOCKED, { room_slug: activeEvent.slug, source: 'room_page', reason: 'free_plan' })
+        showToast(t.galleryDownloadLocked, 'error')
+        return
       }
-      return
+      trackEvent(EVENT_GALLERY_DOWNLOAD_COMPLETED, { room_slug: activeEvent.slug, source: 'room_page', photo_count: result.photoCount ?? galleryPhotos.length, zip_parts: result.totalParts })
+      if (result.totalParts <= 1) showToast(t.galleryDownloadStarted, 'success')
+    } catch (err) {
+      console.error('[room] gallery download failed:', err)
+      showToast(t.galleryDownloadFailed, 'error')
+    } finally {
+      setGalleryDownloadBusy(false)
     }
-
-    // Galleries above the sync limit: full export is temporarily unavailable.
-    // No async job is created or polled (the server refuses it too).
-    showToast(t.galleryLargeDownloadUnavailable || 'Downloading the full gallery is temporarily unavailable for very large galleries.', 'error')
-    setGalleryDownloadBusy(false)
   }
 
   const handleUnlockGalleryFromModal = () => {

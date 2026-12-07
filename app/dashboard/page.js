@@ -73,6 +73,7 @@ import { resolveDashboardExperience } from '@/lib/dashboard-experience'
 import { resolveCreateRoomState } from '@/lib/create-room-state'
 import { safeFetchJson } from '@/lib/dashboard-data-helpers'
 import { csrfFetch } from '@/lib/client/csrf-fetch'
+import { downloadGalleryZip } from '@/lib/client/gallery-zip-download'
 import {
   classifyOwnerApiFailure,
   createOwnerSessionExpiryGate,
@@ -716,29 +717,20 @@ export default function DashboardPage() {
     setGalleryDownloadBusy(true)
     trackEvent(EVENT_GALLERY_DOWNLOAD_CLICKED, { room_slug: event.slug, source: 'dashboard' })
     try {
-      const response = await fetch(`/api/download/gallery?eventSlug=${encodeURIComponent(event.slug)}`)
-      if (response.status === 403) {
+      const result = await downloadGalleryZip(event.slug, {
+        fallbackName: `${event.name || event.slug}_gallery`,
+        onSummary: ({ totalParts }) => {
+          if (totalParts > 1) {
+            setMessage((t.galleryDownloadParts || 'Large gallery: downloading {total} ZIP files of up to 200 photos each.').replace('{total}', String(totalParts)))
+          }
+        },
+      })
+      if (result.status === 'locked') {
         trackEvent(EVENT_GALLERY_DOWNLOAD_BLOCKED, { room_slug: event.slug, source: 'dashboard', reason: 'free_plan' })
         alert(t.galleryDownloadLocked || 'Full gallery downloads require Pro Event, Wedding Pro, or Professional')
-        setGalleryDownloadBusy(false)
         return
       }
-      if (!response.ok) {
-        throw new Error(`Download failed: ${response.status}`)
-      }
-      const blob = await response.blob()
-      const url = window.URL.createObjectURL(blob)
-      const contentDisposition = response.headers.get('content-disposition')
-      const fileNameMatch = contentDisposition?.match(/filename="([^"]+)"/)
-      const fileName = fileNameMatch ? decodeURIComponent(fileNameMatch[1]) : `${event.name || event.slug}_gallery.zip`
-      const link = document.createElement('a')
-      link.href = url
-      link.download = fileName
-      document.body.appendChild(link)
-      link.click()
-      document.body.removeChild(link)
-      window.URL.revokeObjectURL(url)
-      trackEvent(EVENT_GALLERY_DOWNLOAD_COMPLETED, { room_slug: event.slug, source: 'dashboard', photo_count: selectedEvent?.photoCount ?? photos.length })
+      trackEvent(EVENT_GALLERY_DOWNLOAD_COMPLETED, { room_slug: event.slug, source: 'dashboard', photo_count: result.photoCount ?? selectedEvent?.photoCount ?? photos.length, zip_parts: result.totalParts })
     } catch (err) {
       console.error('[dashboard] gallery download failed:', err)
       alert(t.galleryDownloadFailed || 'Unable to download gallery. Please try again later.')

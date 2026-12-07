@@ -99,11 +99,14 @@ describe('createRoom (/api/events) and gallery download (/api/download/gallery) 
   })
 
   it('14: the gallery-download fetch has no session-expiry check (server never returns 401 for it)', () => {
-    const marker = 'fetch(`/api/download/gallery'
+    // The fetches live in the shared multi-part helper.
+    const marker = 'downloadGalleryZip(event.slug'
     const idx = DASHBOARD_PAGE.indexOf(marker)
     expect(idx).toBeGreaterThan(-1)
     const window_ = DASHBOARD_PAGE.slice(idx, idx + 500)
     expect(window_).not.toContain('consumeOwnerSessionFailure')
+    const HELPER = readFileSync(resolve(ROOT, 'lib/client/gallery-zip-download.js'), 'utf8')
+    expect(HELPER).not.toContain('consumeOwnerSessionFailure')
   })
 })
 
