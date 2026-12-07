@@ -293,7 +293,7 @@ export default function RoomPageClient({ slug, isNew, needsEmailVerification = f
         const viewedMoments = payload.event?.moments || []
         trackEvent(EVENT_ROOM_VIEWED, {
           room_slug: payload.event?.slug, room_name: payload.event?.name,
-          is_new_room: isNew, photo_count: payload.event?.photos?.length || 0,
+          is_new_room: isNew, photo_count: payload.event?.photoCount ?? 0,
           is_host: viewedIsHost,
           has_moments: viewedMoments.length > 0,
           moment_count: viewedMoments.length,

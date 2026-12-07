@@ -1619,7 +1619,7 @@ const loginOwner = withTiming('loginOwner', async (request) => {
 
   let valid = false
   for (const event of events) {
-    const fullEvent = await repository.getEventBySlug(event.slug)
+    const fullEvent = await repository.getEventBySlug(event.slug, { lite: true })
     if (fullEvent && verifyManagementToken(token, fullEvent.managementTokenHash)) {
       valid = true
       break
