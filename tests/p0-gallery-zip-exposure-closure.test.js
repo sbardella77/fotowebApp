@@ -326,10 +326,12 @@ describe('7 — room page: >200 photos never starts the async flow', () => {
     expect(ROOM).not.toMatch(/setTimeout\(poll/)
   })
 
-  it('shows the localized unavailable message and keeps the sync path for ≤200', () => {
-    expect(ROOM).toContain('t.galleryLargeDownloadUnavailable')
-    expect(ROOM).toContain('(activeEvent.photoCount || 0) <= 200')
-    expect(ROOM).toContain('fetch(`/api/download/gallery?eventSlug=')
+  it('downloads every gallery size through the multi-part sync ZIP (no truncation, no async job)', () => {
+    expect(ROOM).toContain('downloadGalleryZip(activeEvent.slug')
+    expect(ROOM).not.toContain('(activeEvent.photoCount || 0) <= 200')
+    const HELPER = readSource('lib/client/gallery-zip-download.js')
+    expect(HELPER).toContain('/api/download/gallery?')
+    expect(HELPER).not.toContain('/gallery-download')
   })
 
   it('every locale has a non-empty room.galleryLargeDownloadUnavailable without internal terms', async () => {
