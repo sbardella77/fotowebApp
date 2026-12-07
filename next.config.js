@@ -2,7 +2,7 @@ const nextConfig = {
   output: 'standalone',
   // Next 15 promoted experimental.serverComponentsExternalPackages to this
   // stable top-level option (same behaviour, new name).
-  serverExternalPackages: ['mongodb', 'sharp', 'archiver'],
+  serverExternalPackages: ['sharp', 'archiver'],
   // Next 16 builds with Turbopack by default and refuses to build when a
   // `webpack` hook exists without a `turbopack` key. The webpack hook below
   // only tunes dev file-watching and is still honoured by `npm run
