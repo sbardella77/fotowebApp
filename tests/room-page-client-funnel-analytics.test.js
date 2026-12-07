@@ -86,8 +86,10 @@ describe('room_viewed host/moments properties', () => {
     // activeEvent/isEventOwner have not re-rendered yet at this point in
     // loadEvent (setActiveEvent was just called above), so host status must
     // be computed from payload.event directly to avoid stale/incorrect data.
-    expect(preamble).toContain('payload.event?.ownerEmail')
-    expect(preamble).toContain('ownerSession?.authenticated')
+    // Host status is server-derived (viewerIsOwner); the public payload
+    // must never carry the organizer email for a client-side comparison.
+    expect(preamble).toContain('payload.event?.viewerIsOwner')
+    expect(preamble).not.toContain('ownerEmail')
     expect(block).toContain('is_host: viewedIsHost')
   })
 

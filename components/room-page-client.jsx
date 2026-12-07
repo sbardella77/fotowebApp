@@ -250,10 +250,9 @@ export default function RoomPageClient({ slug, isNew, needsEmailVerification = f
     })
   }, [activeEvent])
 
-  const isEventOwner = useMemo(() => {
-    if (!ownerSession?.authenticated || !activeEvent?.ownerEmail) return false
-    return ownerSession.email.toLowerCase() === activeEvent.ownerEmail.toLowerCase()
-  }, [ownerSession, activeEvent?.ownerEmail])
+  // Derived server-side from the owner session cookie; the public event
+  // payload never carries the organizer's email.
+  const isEventOwner = Boolean(activeEvent?.viewerIsOwner)
 
   const loadEvent = async (targetSlug, { silent = false, force = false } = {}) => {
     if (!targetSlug) return
@@ -287,11 +286,7 @@ export default function RoomPageClient({ slug, isNew, needsEmailVerification = f
         // activeEvent/isEventOwner haven't re-rendered from the setActiveEvent
         // call above yet, so host status is derived from payload.event
         // directly here rather than from the (still stale) isEventOwner memo.
-        const viewedIsHost = Boolean(
-          ownerSession?.authenticated &&
-          payload.event?.ownerEmail &&
-          ownerSession.email.toLowerCase() === payload.event.ownerEmail.toLowerCase()
-        )
+        const viewedIsHost = Boolean(payload.event?.viewerIsOwner)
         const viewedMoments = payload.event?.moments || []
         trackEvent(EVENT_ROOM_VIEWED, {
           room_slug: payload.event?.slug, room_name: payload.event?.name,

@@ -11,7 +11,7 @@ import { getEvent, updateEvent, deleteEvent } from '@/lib/server/event-routes'
 // because the admin-session-wrapped GET /api/admin/events/:slug endpoint —
 // still served by the catch-all — delegates to the same function.
 export async function GET(request, { params }) {
-  return getEvent(params.slug)
+  return getEvent(params.slug, { request })
 }
 
 export async function PATCH(request, { params }) {
