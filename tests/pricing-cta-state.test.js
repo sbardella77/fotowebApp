@@ -36,22 +36,28 @@ describe('resolvePricingCtaState', () => {
     expect(result.href).toBe('/dashboard')
   })
 
-  it('anonymous + pro-event → sign in to upgrade with next param', () => {
+  it('anonymous + pro-event → sign in, then back to the plan on pricing', () => {
     const result = resolvePricingCtaState({ authenticated: false, intent: 'pro-event' })
     expect(result.labelKey).toBe('pricingSignInToUpgrade')
-    expect(result.href).toBe('/dashboard/login?next=%2Fpricing%3Fplan%3Dpro-event')
+    expect(result.href).toBe('/dashboard/login?redirect=%2Fpricing%3Fplan%3Dpro-event')
   })
 
-  it('anonymous + wedding-pro → sign in to upgrade with next param', () => {
+  it('anonymous + wedding-pro → sign in, then back to the plan on pricing', () => {
     const result = resolvePricingCtaState({ authenticated: false, intent: 'wedding-pro' })
     expect(result.labelKey).toBe('pricingSignInToUpgrade')
-    expect(result.href).toBe('/dashboard/login?next=%2Fpricing%3Fplan%3Dwedding-pro')
+    expect(result.href).toBe('/dashboard/login?redirect=%2Fpricing%3Fplan%3Dwedding-pro')
   })
 
-  it('anonymous + professional → sign in to upgrade with next param', () => {
-    const result = resolvePricingCtaState({ authenticated: false, intent: 'professional' })
+  it('anonymous + professional (monthly) → sign in, then straight to the Professional checkout', () => {
+    const result = resolvePricingCtaState({ authenticated: false, intent: 'professional', billingInterval: 'monthly' })
     expect(result.labelKey).toBe('pricingSignInToUpgrade')
-    expect(result.href).toBe('/dashboard/login?next=%2Fpricing%3Fplan%3Dprofessional')
+    expect(result.href).toBe('/dashboard/login?redirect=%2Fdashboard%3Fupgrade%3Dprofessional%26from%3Dpricing')
+  })
+
+  it('anonymous + professional (annual) → the annual choice survives sign-in', () => {
+    const result = resolvePricingCtaState({ authenticated: false, intent: 'professional', billingInterval: 'annual' })
+    const redirect = new URLSearchParams(result.href.split('?')[1]).get('redirect')
+    expect(redirect).toBe('/dashboard?upgrade=professional&from=pricing&billing=annual')
   })
 
   it('anonymous + free → create free room', () => {
