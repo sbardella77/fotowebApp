@@ -33,13 +33,13 @@ async function buildFixtureWithExif({ width = 8, height = 4, orientation } = {})
           DateTime: FIXTURE_DATETIME,
           Software: FIXTURE_SOFTWARE,
         },
-        ExifIFD: {
+        IFD2: { // Exif sub-IFD (sharp 0.35 requires IFD-prefixed keys)
           DateTimeOriginal: FIXTURE_DATETIME,
         },
         // GPS coordinates are IFD-rational (binary), not ASCII, so their
         // absence is proven below via full-segment absence rather than a
         // string search — see the "no EXIF segment at all" assertion.
-        GPS: {
+        IFD3: { // GPS IFD
           GPSLatitudeRef: 'N',
           GPSLatitude: '40/1,45/1,1200/100',
           GPSLongitudeRef: 'E',
