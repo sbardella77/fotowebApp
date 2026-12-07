@@ -1,12 +1,14 @@
-import { LOCALES, localizedPath } from '@/lib/i18n/config'
+import { DEFAULT_LOCALE, LOCALES, localizedPath } from '@/lib/i18n/config'
 import { ARTICLES } from '@/lib/content/articles'
 
 const baseUrl = process.env.NEXT_PUBLIC_BASE_URL?.replace(/\/$/, '') || 'https://snaprooms.app'
 
+const weddingPath = '/wedding-photo-sharing'
+
 const PUBLIC_PATHS = [
   { path: '/', priority: 1, changeFrequency: 'weekly' },
   { path: '/pricing', priority: 0.9, changeFrequency: 'weekly' },
-  { path: '/wedding-photo-sharing', priority: 0.8, changeFrequency: 'weekly' },
+  { path: weddingPath, priority: 0.8, changeFrequency: 'weekly' },
   { path: '/birthday-photo-sharing', priority: 0.8, changeFrequency: 'weekly' },
   { path: '/private-party-photo-sharing', priority: 0.8, changeFrequency: 'weekly' },
   { path: '/corporate-event-photo-sharing', priority: 0.8, changeFrequency: 'weekly' },
@@ -22,6 +24,10 @@ const PUBLIC_PATHS = [
 // is better than a date that is not tied to a real content change.
 export default function sitemap() {
   const entries = []
+  const weddingLanguages = Object.fromEntries(
+    LOCALES.map((locale) => [locale, `${baseUrl}${localizedPath(locale, weddingPath)}`])
+  )
+  weddingLanguages['x-default'] = weddingLanguages[DEFAULT_LOCALE]
 
   for (const locale of LOCALES) {
     for (const { path, priority, changeFrequency } of PUBLIC_PATHS) {
@@ -29,6 +35,7 @@ export default function sitemap() {
         url: `${baseUrl}${localizedPath(locale, path)}`,
         changeFrequency,
         priority,
+        ...(path === weddingPath && { alternates: { languages: weddingLanguages } }),
       })
     }
   }
