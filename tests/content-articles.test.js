@@ -91,6 +91,25 @@ describe('editorial articles', () => {
     expect(a.checkedOn).toBe('2026-11-21')
   })
 
+  it('Spanish comparison cites the upload steps and duration and links to a real QR test flow', () => {
+    const a = getArticle('es', 'alternativa-wedshoots')
+    expect(a.checkedOn).toBe(a.updated)
+    expect(a.sources.map(({ href }) => href)).toContain('https://ayuda.bodas.net/hc/es-es/articles/48873038660756')
+
+    const { rows } = a.sections[0].table
+    expect(rows.find(([label]) => label === 'Duración del álbum')).toEqual([
+      'Duración del álbum',
+      'Sigue activo mientras exista el perfil, según Bodas.net',
+      'Free: 90 días; Pro Event: 12 meses; Wedding Pro: 24 meses',
+    ])
+    expect(rows.find(([label]) => label === 'Precio').join(' ')).toContain('{{price.proEvent}}')
+
+    const qrTest = a.sections.find(({ heading }) => heading.includes('QR real'))
+    expect(qrTest.link.path).toBe('/wedding-photo-sharing#create')
+    expect(qrTest.list.ordered).toBe(true)
+    expect(qrTest.list.items).toHaveLength(3)
+  })
+
   it('English articles render prices in the visitor currency', () => {
     const filled = JSON.stringify(fillPriceTokensDeep(getArticlesForLocale('en'), 'usd', 'en'))
     expect(filled).not.toContain('{{price.')
@@ -140,8 +159,9 @@ describe('editorial articles', () => {
       for (const section of a.sections) {
         if (!section.link) continue
         const { path } = section.link
-        const isArticle = Boolean(getArticle(a.locale, path.slice(1)))
-        expect(LOCALIZED_PUBLIC_PATHS.includes(path) || isArticle, `${a.slug} → ${path}`).toBe(true)
+        const [route] = path.split('#')
+        const isArticle = Boolean(getArticle(a.locale, route.slice(1)))
+        expect(LOCALIZED_PUBLIC_PATHS.includes(route) || isArticle, `${a.slug} → ${path}`).toBe(true)
       }
     }
   })
