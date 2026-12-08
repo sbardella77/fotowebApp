@@ -1,3 +1,4 @@
+import { I18nNamespaces } from '@/components/i18n-namespaces'
 import { PrivatePartyLandingPage } from '@/components/private-party-landing-page'
 import { notFound } from 'next/navigation'
 import { LOCALES } from '@/lib/i18n/config'
@@ -46,9 +47,9 @@ export default async function PrivatePartyPhotoSharing(props) {
     questions: collectFaqPairs(t.privateParty, 'faq', 7),
   })
   return (
-    <>
+    <I18nNamespaces locale={locale} names={['landing', 'privateParty']}>
       <JsonLd data={graph} />
       <PrivatePartyLandingPage locale={locale} />
-    </>
+    </I18nNamespaces>
   )
 }

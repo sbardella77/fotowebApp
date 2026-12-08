@@ -1,3 +1,4 @@
+import { I18nNamespaces } from '@/components/i18n-namespaces'
 import { PrivacyPage } from '@/components/privacy-page'
 import { notFound } from 'next/navigation'
 import { LOCALES } from '@/lib/i18n/config'
@@ -41,9 +42,9 @@ export default async function Privacy(props) {
     description: t.meta.privacyDescription,
   })
   return (
-    <>
+    <I18nNamespaces locale={locale} names={['legal']}>
       <JsonLd data={graph} />
       <PrivacyPage locale={locale} />
-    </>
+    </I18nNamespaces>
   )
 }

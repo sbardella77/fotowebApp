@@ -32,8 +32,15 @@ export function I18nProvider({ children, initialLocale = DEFAULT_LOCALE, currenc
   const parent = useContext(I18nContext)
   const currency = normalizeCurrency(currencyProp || parent?.currency || DEFAULT_CURRENCY)
 
-  // Already priced ({{price.*}} filled in the visitor's currency) on the server.
-  const dictionary = dictionaryProp || parent?.dictionary || EMPTY_DICTIONARY
+  // Already priced ({{price.*}} filled in the visitor's currency) on the
+  // server, and limited to the namespaces this subtree uses. A nested
+  // provider adds its namespaces to the parent's when the locale matches;
+  // with a different locale it never mixes languages.
+  const dictionary = useMemo(() => {
+    if (!dictionaryProp) return parent?.dictionary || EMPTY_DICTIONARY
+    if (parent && parent.locale === initialLocale) return { ...parent.dictionary, ...dictionaryProp }
+    return dictionaryProp
+  }, [dictionaryProp, parent, initialLocale])
 
   const setLocale = useCallback(
     (newLocale) => {

@@ -1,3 +1,4 @@
+import { I18nNamespaces } from '@/components/i18n-namespaces'
 import { PhotographersLandingPage } from '@/components/photographers-landing-page'
 import { notFound } from 'next/navigation'
 import { LOCALES } from '@/lib/i18n/config'
@@ -41,9 +42,9 @@ export default async function ForWeddingPhotographers(props) {
     description: t.meta.photographersDescription,
   })
   return (
-    <>
+    <I18nNamespaces locale={locale} names={['landing', 'photographers']}>
       <JsonLd data={graph} />
       <PhotographersLandingPage locale={locale} />
-    </>
+    </I18nNamespaces>
   )
 }

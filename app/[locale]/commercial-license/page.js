@@ -1,3 +1,4 @@
+import { I18nNamespaces } from '@/components/i18n-namespaces'
 import { CommercialLicensePage } from '@/components/commercial-license-page'
 import { notFound } from 'next/navigation'
 import { LOCALES } from '@/lib/i18n/config'
@@ -41,9 +42,9 @@ export default async function CommercialLicense(props) {
     description: t.meta.commercialDescription,
   })
   return (
-    <>
+    <I18nNamespaces locale={locale} names={['legal']}>
       <JsonLd data={graph} />
       <CommercialLicensePage locale={locale} />
-    </>
+    </I18nNamespaces>
   )
 }

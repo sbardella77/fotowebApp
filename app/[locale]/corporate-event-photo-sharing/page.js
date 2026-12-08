@@ -1,3 +1,4 @@
+import { I18nNamespaces } from '@/components/i18n-namespaces'
 import { CorporateLandingPage } from '@/components/corporate-landing-page'
 import { notFound } from 'next/navigation'
 import { LOCALES } from '@/lib/i18n/config'
@@ -46,9 +47,9 @@ export default async function CorporateEventPhotoSharing(props) {
     questions: collectFaqPairs(t.corporate, 'faq', 7),
   })
   return (
-    <>
+    <I18nNamespaces locale={locale} names={['corporate', 'landing']}>
       <JsonLd data={graph} />
       <CorporateLandingPage locale={locale} />
-    </>
+    </I18nNamespaces>
   )
 }

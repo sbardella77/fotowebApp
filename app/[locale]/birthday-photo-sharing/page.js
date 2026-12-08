@@ -1,3 +1,4 @@
+import { I18nNamespaces } from '@/components/i18n-namespaces'
 import { BirthdayLandingPage } from '@/components/birthday-landing-page'
 import { notFound } from 'next/navigation'
 import { LOCALES } from '@/lib/i18n/config'
@@ -46,9 +47,9 @@ export default async function BirthdayPhotoSharing(props) {
     questions: collectFaqPairs(t.birthday, 'faq', 7),
   })
   return (
-    <>
+    <I18nNamespaces locale={locale} names={['birthday', 'landing']}>
       <JsonLd data={graph} />
       <BirthdayLandingPage locale={locale} />
-    </>
+    </I18nNamespaces>
   )
 }

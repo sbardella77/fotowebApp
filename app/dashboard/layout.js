@@ -1,3 +1,4 @@
+import { I18nNamespaces } from '@/components/i18n-namespaces'
 import { DashboardIdleLogout } from '@/app/dashboard/components/idle-logout'
 
 export const metadata = {
@@ -9,9 +10,11 @@ export const metadata = {
 
 export default function DashboardLayout({ children }) {
   return (
-    <div className="min-h-screen bg-background">
-      <DashboardIdleLogout />
-      {children}
-    </div>
+    <I18nNamespaces names={['auth', 'common', 'dashboard', 'privateDelivery', 'room']}>
+      <div className="min-h-screen bg-background">
+        <DashboardIdleLogout />
+        {children}
+      </div>
+    </I18nNamespaces>
   )
 }
