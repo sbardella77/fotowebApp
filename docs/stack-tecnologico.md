@@ -63,7 +63,7 @@ Vercel (hosting, regione iad1)
 
 | Tecnologia | A cosa serve |
 |---|---|
-| **Next.js API Route** (`app/api/**`) | Tutte le API: eventi, upload, download, owner, Stripe, webhook, cron, admin. Parte delle route passa ancora dal catch-all `app/api/[[...path]]/route.js`, che viene smontato gradualmente in route dedicate. |
+| **Next.js API Route** (`app/api/**`) | Tutte le API: eventi, upload, download, owner, Stripe, webhook, cron, admin. Ogni percorso ha il proprio file di route; la logica sta in moduli dedicati (`lib/server/admin-routes.js`, `owner-routes.js`, `photographer-upload-routes.js`, `event-routes.js`, `stripe-webhook/*`). Il catch-all `app/api/[[...path]]/route.js` è rimasto solo per `GET /api` e per la risposta 404 JSON dei percorsi sconosciuti. |
 | **zod** | Validazione dei payload in ingresso (`lib/server/schemas.js`). |
 | **Autenticazione owner** (fatta in casa, `lib/server/owner-auth.js`) | Sessione in un cookie firmato con **HMAC-SHA256**, protezione CSRF sulle operazioni di scrittura, scadenza per inattività. |
 | **Autenticazione admin** (`lib/server/admin-credential-store.js`) | Password con hash **scrypt** e confronto a tempo costante. |
