@@ -19,8 +19,8 @@ import {
   ArrowDown,
 } from 'lucide-react'
 import PhotoGalleryGrid from '@/components/photo-gallery-grid'
-import PhotoLightbox from '@/components/photo-lightbox'
-import { EventQRModal } from '@/components/event-qr-modal'
+import dynamic from 'next/dynamic'
+import { useHasBeenTrue, usePreloadWhenIdle } from '@/lib/hooks/use-has-been-true'
 import { SnapRoomsIcon } from '@/components/marketing/logo'
 import { getSortedRenderablePhotos, getRenderablePhotos, isPendingVideo, mergePhotoUpdates } from '@/lib/photo-utils'
 import { runWithConcurrency, isRetryableUploadHttpStatus, waitForOnline } from '@/lib/upload-utils'
@@ -69,7 +69,13 @@ import { ShareButtonsRow } from '@/components/room/share-buttons-row'
 import { ShareEventCard } from '@/components/room/share-event-card'
 import { ViralShareSection } from '@/components/room/viral-share-section'
 import { StickyUploadCta } from '@/components/room/sticky-upload-cta'
-import { GalleryBlockedModal } from '@/components/room/gallery-blocked-modal'
+
+// Dialogs only shown after a guest action: loaded on demand (and mounted on
+// first open) so their code stays off the room page's initial JavaScript.
+const loadPhotoLightbox = () => import('@/components/photo-lightbox')
+const PhotoLightbox = dynamic(loadPhotoLightbox, { ssr: false })
+const EventQRModal = dynamic(() => import('@/components/event-qr-modal').then((m) => m.EventQRModal), { ssr: false })
+const GalleryBlockedModal = dynamic(() => import('@/components/room/gallery-blocked-modal').then((m) => m.GalleryBlockedModal), { ssr: false })
 import { nextRoomPollDelay } from '@/lib/room-poll'
 import { UNVERIFIED_PHOTO_LIMIT } from '@/lib/email-verification'
 import { downloadGalleryZip } from '@/lib/client/gallery-zip-download'
@@ -149,6 +155,9 @@ export default function RoomPageClient({ slug, isNew, needsEmailVerification = f
   const [lightboxIndex, setLightboxIndex] = useState(0)
   const [copied, setCopied] = useState(false)
   const [qrModalOpen, setQrModalOpen] = useState(false)
+  const lightboxEverOpened = useHasBeenTrue(lightboxOpen)
+  const qrModalEverOpened = useHasBeenTrue(qrModalOpen)
+  usePreloadWhenIdle(loadPhotoLightbox)
   const [notFound, setNotFound] = useState(false)
   const [isUploading, setIsUploading] = useState(false)
   const [uploadSuccess, setUploadSuccess] = useState(false)
@@ -1673,8 +1682,8 @@ export default function RoomPageClient({ slug, isNew, needsEmailVerification = f
         />
       )}
 
-      <EventQRModal isOpen={qrModalOpen} onClose={() => setQrModalOpen(false)} event={activeEvent} baseUrl={baseUrl} />
-      <PhotoLightbox onOpenChange={setLightboxOpen} onSelectIndex={setLightboxIndex} open={lightboxOpen} photos={galleryPhotos} selectedIndex={lightboxIndex} event={activeEvent} isOwner={isEventOwner} likedIds={likedIds} getLikeCount={getLikeCount} onToggleLike={toggleLike} />
+      {qrModalEverOpened && <EventQRModal isOpen={qrModalOpen} onClose={() => setQrModalOpen(false)} event={activeEvent} baseUrl={baseUrl} />}
+      {lightboxEverOpened && <PhotoLightbox onOpenChange={setLightboxOpen} onSelectIndex={setLightboxIndex} open={lightboxOpen} photos={galleryPhotos} selectedIndex={lightboxIndex} event={activeEvent} isOwner={isEventOwner} likedIds={likedIds} getLikeCount={getLikeCount} onToggleLike={toggleLike} />}
       <ToastComponent />
     </main>
     </RoomMediaContext.Provider>

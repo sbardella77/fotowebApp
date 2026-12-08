@@ -8,8 +8,8 @@ import { AlertTriangle, ArrowUpDown, Camera, Copy, Download, Eye, EyeOff, Folder
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
-import PhotoLightbox from '@/components/photo-lightbox'
-import { EventQRModal } from '@/components/event-qr-modal'
+import dynamic from 'next/dynamic'
+import { useHasBeenTrue } from '@/lib/hooks/use-has-been-true'
 import { trackEvent, identifyUser, resetAnalyticsIdentity } from '@/lib/analytics/track-client'
 import { getOwnerAnalyticsId } from '@/lib/analytics/identity'
 import { trackUpsellImpression, trackUpsellClick } from '@/lib/analytics/upsell'
@@ -64,7 +64,12 @@ import { DashboardSidebar } from './components/dashboard-sidebar'
 import { DashboardTopBar } from './components/dashboard-top-bar'
 import { DashboardHeader } from './components/dashboard-header'
 import { InsightCard } from './components/insight-card'
-import { ProfessionalUpgradeModal } from './components/professional-upgrade-modal'
+
+// Dialogs only shown after an owner action: loaded on demand and mounted on
+// first open, keeping their code off the dashboard's initial JavaScript.
+const PhotoLightbox = dynamic(() => import('@/components/photo-lightbox'), { ssr: false })
+const EventQRModal = dynamic(() => import('@/components/event-qr-modal').then((m) => m.EventQRModal), { ssr: false })
+const ProfessionalUpgradeModal = dynamic(() => import('./components/professional-upgrade-modal').then((m) => m.ProfessionalUpgradeModal), { ssr: false })
 import { EventCard } from './components/event-card'
 import { EventDetailPanel } from './components/event-detail-panel'
 import { DashboardPhotoCard } from './components/dashboard-photo-card'
@@ -155,6 +160,9 @@ export default function DashboardPage() {
   const autoCreateInProgressRef = useRef(false)
   const [pendingCheckoutReturn, setPendingCheckoutReturn] = useState(null)
   const [professionalUpgradeOpen, setProfessionalUpgradeOpen] = useState(false)
+  const lightboxEverOpened = useHasBeenTrue(lightboxOpen)
+  const qrEverOpened = useHasBeenTrue(qrOpen)
+  const professionalUpgradeEverOpened = useHasBeenTrue(professionalUpgradeOpen)
   const [professionalUpgradeContext, setProfessionalUpgradeContext] = useState({
     entryPoint: 'dashboard',
     upsellType: 'professional_account',
@@ -1799,9 +1807,9 @@ export default function DashboardPage() {
         </div>
       )}
 
-      <EventQRModal isOpen={qrOpen} onClose={() => setQrOpen(false)} event={qrEvent} />
+      {qrEverOpened && <EventQRModal isOpen={qrOpen} onClose={() => setQrOpen(false)} event={qrEvent} />}
 
-      <PhotoLightbox
+      {lightboxEverOpened && <PhotoLightbox
         onOpenChange={setLightboxOpen}
         onSelectIndex={setLightboxIndex}
         open={lightboxOpen}
@@ -1809,7 +1817,7 @@ export default function DashboardPage() {
         selectedIndex={lightboxIndex}
         event={selectedEvent ? { ...selectedEvent, ownerPlan: plan } : null}
         isOwner={true}
-      />
+      />}
 
       <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
         <DialogContent className="rounded-xl shadow-xl border-border bg-surface">
@@ -1950,14 +1958,14 @@ export default function DashboardPage() {
         </AlertDialogContent>
       </AlertDialog>
 
-      <ProfessionalUpgradeModal
+      {professionalUpgradeEverOpened && <ProfessionalUpgradeModal
         open={professionalUpgradeOpen}
         onClose={closeProfessionalUpgradeModal}
         onStartCheckout={handleProfessionalUpgrade}
         preselectedBillingInterval={professionalUpgradeContext.preselectedBillingInterval}
         t={t}
         checkoutBusy={checkoutBusy}
-      />
+      />}
 
       {/* Hidden file input for private delivery */}
       <input ref={privateDeliveryFileInputRef} type="file" accept="image/jpeg,image/png" className="hidden" onChange={onPrivateDeliveryFileSelect} />
