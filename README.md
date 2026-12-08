@@ -30,36 +30,46 @@ who run these events for clients.
 ## Architecture
 
 - **Next.js (App Router)** application, deployed to **Vercel**.
-- Most of the guest- and owner-facing API surface is served by a single
-  catch-all handler, [`app/api/[[...path]]/route.js`](app/api/%5B%5B...path%5D%5D/route.js)
-  (events, uploads, owner/admin auth, moments, gallery downloads, private
-  delivery). Newer subsystems — Stripe, CSRF, cron jobs, health checks,
-  analytics logging — are implemented as discrete `app/api/*/route.js`
-  handlers (see [Repository Structure](#repository-structure)).
+- Every API path has its own App Router file under `app/api/**`; the
+  logic lives in dedicated server modules — `lib/server/event-routes.js`
+  (events), `lib/server/owner-routes.js` (owner auth, dashboard, moments,
+  cover, private delivery, photographer links),
+  `lib/server/admin-routes.js`, `lib/server/photographer-upload-routes.js`
+  and `lib/server/stripe-webhook/*` (Stripe handlers split by event type).
+  The legacy catch-all [`app/api/[[...path]]/route.js`](app/api/%5B%5B...path%5D%5D/route.js)
+  now only serves `GET /api` and the JSON 404 for unknown paths.
 - **Prisma** ORM against **PostgreSQL** (Neon) is the Production
   persistence layer. A repository abstraction (`lib/server/gallery-repository.js`)
   can also run against a local JSON fixture (`data/mock-db.json`) when no
   database is configured — see [Local Development](#local-development).
 - **Vercel Blob** stores uploaded photos; **Sharp** generates watermark
-  and download derivatives server-side.
+  and download derivatives server-side. Guest **videos** are uploaded
+  directly to **Mux** (transcoding, poster, HLS/MP4), driven by its
+  webhook (`/api/webhooks/mux`).
 - **Stripe** Checkout + webhooks handle billing (event-level and
   account-level upgrades, Original Quality unlocks).
-- `proxy.js` (Next 16 rename of `middleware.js`) handles locale detection/redirects for public marketing
-  pages and leaves the app, API, and dashboard routes untouched.
+- `proxy.js` (Next 16 rename of `middleware.js`, Node.js runtime) handles
+  locale detection/redirects for public marketing pages and sets a
+  per-request CSP nonce on every HTML response; it leaves the API untouched.
+- **i18n**: the server sends each page only the dictionary namespaces its
+  client components use (`<I18nNamespaces>`, `lib/i18n/dictionary-subset.js`);
+  no dictionary is bundled into client JavaScript.
+- **Sentry** captures client and server errors (`instrumentation-client.js`,
+  `instrumentation.js` → `onRequestError`).
 
 ## Technology Stack
 
 | Area | Technology |
 |---|---|
-| Framework | Next.js 14 (App Router), React 18 |
+| Framework | Next.js 16 (App Router, Turbopack builds), React 19 |
 | Language | JavaScript (`.js`/`.jsx`); `tsconfig.json` enables Next.js type-checking at build time |
 | Styling / UI | Tailwind CSS, shadcn/ui (Radix UI primitives) |
 | Database / ORM | PostgreSQL (Neon), Prisma |
-| Object storage | Vercel Blob |
+| Object storage | Vercel Blob (photos), Mux (videos) |
 | Payments | Stripe (Checkout + webhooks) |
-| Rate limiting | Upstash Redis, with an in-memory fallback |
+| Rate limiting / bot protection | Upstash Redis (in-memory fallback), Cloudflare Turnstile |
 | Transactional email | Resend |
-| Analytics | PostHog (client + server) |
+| Analytics / monitoring | PostHog (client + server), optional GA4 (consent-gated), Sentry |
 | Testing | Vitest |
 | Deployment | Vercel (Git integration); GitHub Actions for CI |
 
@@ -68,20 +78,20 @@ who run these events for clients.
 ```
 app/            Next.js App Router: pages, dashboard, API route handlers
   api/          Route handlers — see Architecture
-  [locale]/     Localized public marketing pages (en/de/it/fr/es)
+  [locale]/     Localized public marketing pages (en/de/it/fr/es/pt-BR)
   dashboard/    Owner dashboard (login, analytics, password setup/reset)
 components/     UI components (marketing/, ui/ = shadcn primitives)
 lib/            Application logic
   server/       Server-only modules (auth, billing, storage, Stripe, rate limiting, CSRF)
   analytics/    PostHog + internal event tracking
-  i18n/         Locale config and dictionaries
+  i18n/         Locale config, dictionaries and per-page namespace subsets
 hooks/          Shared React hooks
 prisma/         schema.prisma, active migrations, and an archived legacy migration history
 public/         Static assets, brand assets, marketing placeholder images
 scripts/        Operational/maintenance scripts (see Operational Tooling)
 tests/          Vitest test suite
 docs/           Operational runbooks and design docs (see Additional Documentation)
-proxy.js        Locale detection/redirect for public marketing routes
+proxy.js        Locale detection/redirect for marketing routes + per-request CSP nonce
 ```
 
 ## Environments
@@ -201,10 +211,19 @@ committed to the repository.
 | Variable | Notes |
 |---|---|
 | `NEXT_PUBLIC_POSTHOG_KEY` | |
+| `NEXT_PUBLIC_GA4_MEASUREMENT_ID` | Optional. GA4 stays off unless set; loads only after marketing consent (see `docs/ga4-consent-setup.md`) |
 | `NEXT_PUBLIC_POSTHOG_HOST` | Optional, has a default. Public ingestion host only — never used for privileged queries. |
 | `POSTHOG_PERSONAL_API_KEY` | Server-only. Least-privilege, query-scoped Personal API Key. Never exposed to the client. Required for `GET /api/admin/metrics/traffic`. |
 | `POSTHOG_PROJECT_ID` | Server-only. The PostHog project ID the above key can query. |
 | `POSTHOG_API_HOST` | Server-only. Optional, defaults to `https://us.posthog.com`. This is PostHog's privileged Query API host, distinct from `NEXT_PUBLIC_POSTHOG_HOST` — set to `https://eu.posthog.com` if the project is EU-hosted. |
+
+**Error monitoring (Sentry)**
+
+| Variable | Notes |
+|---|---|
+| `SENTRY_DSN` | Server-side DSN (Production + Preview) |
+| `NEXT_PUBLIC_SENTRY_DSN` | Client-side DSN (Production + Preview) |
+| `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` | Optional; enable source-map upload at build time |
 
 **Auth / security**
 
@@ -233,6 +252,8 @@ committed to the repository.
 | Variable | Notes |
 |---|---|
 | `DB_HEALTH_TIMEOUT_MS` | Optional, `scripts/check-db-connection.js` |
+| `DEBUG_REQUEST_LOGS` | Optional. `1` turns on per-request diagnostic logs (`lib/server/debug-log.js`); off by default |
+| `EXPIRED_EVENT_DELETION_ENABLED_AT` | Optional ISO date. Unset → the `delete-expired-events` cron is a dry run; see `docs/retention-policy.md` |
 | `INCIDENT_TEST_ENV` | Required by `scripts/incident-test-reset-flow.mjs`; must be `development` or `preview` |
 
 ## Database & Prisma
@@ -279,8 +300,11 @@ The gallery reads from that same store. On the Free plan, downloaded
 photos are watermarked (`lib/server/watermark.js`); paid tiers and the
 Original Quality unlock serve unwatermarked, full-resolution derivatives
 (`lib/server/download-derivative.js`, `lib/server/display-derivative.js`).
-Gallery-wide downloads are produced asynchronously as a `GalleryDownloadJob`
-and cleaned up by a scheduled cron job.
+Gallery-wide downloads stream a ZIP synchronously (`/api/download/gallery`)
+in parts of 200 photos (`lib/server/gallery-zip-parts.js`), so large
+galleries are never truncated; the older async `GalleryDownloadJob` export
+is disabled and its leftovers are cleaned up by a scheduled cron job.
+Guest videos are capped at 60 s / 150 MB, 500 per event (`lib/video-limits.js`).
 
 ## Billing & Stripe
 
@@ -295,7 +319,8 @@ Billing is two-dimensional and enforced server-side:
 
 Checkout is created via `POST /api/stripe/checkout-session`; fulfillment
 happens in the `POST /api/stripe/webhook` handler, verified by Stripe's
-signature. Transactional billing emails are documented in
+signature; the route dispatches by event type to
+`lib/server/stripe-webhook/{checkout,subscription,invoice}.js`. Transactional billing emails are documented in
 [`docs/billing.md`](docs/billing.md).
 
 This README intentionally does not list prices or plan copy — those
@@ -314,8 +339,11 @@ Summarized from [`docs/security.md`](docs/security.md) (authoritative):
 - **Rate limiting**: category-based limits (`lib/server/rate-limiter.js`)
   backed by Upstash Redis in Production, with an in-memory fallback.
 - **Security headers**: HSTS, `X-Frame-Options: DENY`,
-  `X-Content-Type-Options: nosniff`, a restrictive `Content-Security-Policy`,
-  and `Permissions-Policy` are set globally in `next.config.js`.
+  `X-Content-Type-Options: nosniff` and `Permissions-Policy` are set
+  globally in `next.config.js`; the `Content-Security-Policy` (per-request
+  nonce, no `unsafe-inline` scripts) is set in `proxy.js`.
+- **Login redirects** only accept allowlisted internal paths
+  (`lib/safe-redirect.js`).
 - **Session/auth**: separate owner and admin cookie-session mechanisms
   (`lib/server/owner-auth.js`, `lib/server/admin-auth.js`).
 - **Environment isolation**: see [Environments](#environments).
@@ -355,9 +383,12 @@ precede any Production-affecting release.
 - GitHub Actions CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml))
   runs on push/PR: install, `prisma generate`, `npm test`, `npm run build`.
   It does not deploy.
-- Scheduled jobs are defined in [`vercel.json`](vercel.json) (Vercel Cron):
-  gallery-download cleanup, blob-upload cleanup, photo-derivative
-  cleanup, and a billing-health check.
+- Scheduled jobs are defined in [`vercel.json`](vercel.json) (Vercel Cron,
+  protected by `CRON_SECRET`): gallery-download, blob-upload,
+  photo-derivative and local-upload-session cleanups, billing-health check,
+  photo digest emails, video reconciliation (every 15 min), expiry
+  reminders, expired-event marking and expired-event deletion (dry run
+  unless `EXPIRED_EVENT_DELETION_ENABLED_AT` is set).
 - Release verification: check out or confirm the exact commit SHA being
   deployed, wait for CI to pass, then confirm the Vercel deployment
   status for that SHA before treating a release as complete.
@@ -370,7 +401,12 @@ precede any Production-affecting release.
 - `scripts/check-db-connection.js` (`npm run db:health`) — the same
   check, runnable locally/manually.
 - PostHog captures client- and server-side product analytics
-  (`lib/analytics/`).
+  (`lib/analytics/`); `security_check_degraded` flags Turnstile fail-open.
+- Sentry captures client and server errors (environments `production` /
+  `preview`).
+- Per-request diagnostic logs are off by default; set
+  `DEBUG_REQUEST_LOGS=1` to enable them. Requests slower than 2 s log
+  `[timing-slow]`, slower than 10 s `[timing-critical]`.
 - `OPS_ALERT_EMAIL` receives operational alerts via
   `lib/server/ops-alerts.js`.
 
@@ -394,10 +430,10 @@ and only ever touches a single dedicated test identity. Full details:
 
 ## Localization
 
-Public marketing pages are localized for five locales, configured in
+Public marketing pages are localized for six locales, configured in
 [`lib/i18n/config.js`](lib/i18n/config.js):
 
-`en` (default), `de`, `it`, `fr`, `es`
+`en` (default), `de`, `it`, `fr`, `es`, `pt-BR`
 
 `proxy.js` detects and redirects unprefixed public marketing paths
 to a locale-prefixed URL and persists the choice in a cookie; the API,
@@ -429,6 +465,7 @@ locale redirection.
 
 | Doc | Covers |
 |---|---|
+| [`docs/stack-tecnologico.md`](docs/stack-tecnologico.md) | Technology stack overview (Italian) |
 | [`docs/security.md`](docs/security.md) | CSRF, rate limiting, protected/excluded endpoints |
 | [`docs/testing.md`](docs/testing.md) | Test coverage map, schema-change checklist |
 | [`docs/production-deploy-checklist.md`](docs/production-deploy-checklist.md) | Pre/post-deploy checklist |
@@ -440,6 +477,7 @@ locale redirection.
 | [`docs/effective-event-access-state.md`](docs/effective-event-access-state.md) | Event access-state resolution logic |
 | [`docs/legal-commerce-readiness.md`](docs/legal-commerce-readiness.md) | EU/Germany legal & commerce readiness |
 | [`docs/cookie-policy.md`](docs/cookie-policy.md) | Cookie policy |
+| [`docs/ga4-consent-setup.md`](docs/ga4-consent-setup.md) | Optional, consent-gated GA4 setup |
 | [`docs/vercel-blob-upload-migration.md`](docs/vercel-blob-upload-migration.md) | Vercel Blob upload migration notes |
 | [`docs/local-json-to-prisma-migration.md`](docs/local-json-to-prisma-migration.md) | Local-JSON → Prisma migration runbook |
 | [`docs/postgres-switch-plan.md`](docs/postgres-switch-plan.md) | Historical: Prisma/Postgres switch plan |
