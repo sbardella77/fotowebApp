@@ -1,4 +1,4 @@
-import { readLegacyApiSource } from './helpers/legacy-api-source'
+import { readLegacyApiSource, readStripeWebhookSource } from './helpers/legacy-api-source'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { readFileSync } from 'fs'
 import { resolve } from 'path'
@@ -24,7 +24,7 @@ const ROUTE = [
   readFileSync(resolve(import.meta.dirname, '..', 'lib/server/blob-upload-token-route.js'), 'utf8'),
   readFileSync(resolve(import.meta.dirname, '..', 'lib/server/event-routes.js'), 'utf8'),
 ].join('\n')
-const WEBHOOK = readFileSync(resolve(import.meta.dirname, '..', 'app/api/stripe/webhook/route.js'), 'utf8')
+const WEBHOOK = readStripeWebhookSource()
 const UNLOCK = readFileSync(resolve(import.meta.dirname, '..', 'app/api/stripe/unlock-download/route.js'), 'utf8')
 const CHECKOUT = readFileSync(resolve(import.meta.dirname, '..', 'app/api/stripe/checkout-session/route.js'), 'utf8')
 const EXTRA_EVENT = readFileSync(resolve(import.meta.dirname, '..', 'lib/server/extra-free-event-fulfillment.js'), 'utf8')

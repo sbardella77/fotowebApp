@@ -1,10 +1,10 @@
-import { readLegacyApiSource } from './helpers/legacy-api-source'
+import { readLegacyApiSource, readStripeWebhookSource } from './helpers/legacy-api-source'
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'fs'
 import { resolve } from 'path'
 
 const ROOT = resolve(import.meta.dirname, '..')
-const read = (relPath) => readFileSync(resolve(ROOT, relPath), 'utf8')
+const read = (relPath) => (relPath === 'app/api/stripe/webhook/route.js' ? readStripeWebhookSource() : readFileSync(resolve(ROOT, relPath), 'utf8'))
 
 describe('server-side PostHog event property minimization (PRIVACY-SERVER-001)', () => {
   const webhookSource = read('app/api/stripe/webhook/route.js')

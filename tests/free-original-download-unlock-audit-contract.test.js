@@ -1,3 +1,4 @@
+import { readStripeWebhookSource } from './helpers/legacy-api-source'
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'fs'
 import { resolve } from 'path'
@@ -49,7 +50,8 @@ describe('Free original-quality unlock — chain is complete, root cause is a mi
   })
 
   it('the webhook still completes the entitlement transactionally on payment success (unchanged)', () => {
-    const source = readComponent('app/api/stripe/webhook/route.js')
+    // The webhook was split by event type (lib/server/stripe-webhook/*).
+    const source = readStripeWebhookSource()
     expect(source).toContain("intent === 'high_quality_download'")
     expect(source).toMatch(/originalDownloadUnlocked:\s*true/)
   })
