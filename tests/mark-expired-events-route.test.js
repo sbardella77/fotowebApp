@@ -127,8 +127,19 @@ describe('GET /api/cron/mark-expired-events', () => {
     await GET(createRequest())
 
     expect(prisma.event.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { archiveLocked: false } }),
+      expect.objectContaining({ where: expect.objectContaining({ archiveLocked: false }) }),
     )
+  })
+
+  it('only scans events old enough to have expired, plus already-marked ones (reversal)', async () => {
+    const prisma = buildPrisma([])
+    getPrismaClient.mockResolvedValue(prisma)
+    const before = Date.now()
+    await GET(createRequest())
+    const { where } = prisma.event.findMany.mock.calls[0][0]
+    const cutoff = where.OR.find((c) => c.createdAt).createdAt.lte.getTime()
+    expect(before - cutoff).toBeGreaterThanOrEqual(90 * 24 * 60 * 60 * 1000 - 1000)
+    expect(where.OR).toContainEqual({ expiredAt: { not: null } })
   })
 
   it('a failure on one event does not stop the others', async () => {

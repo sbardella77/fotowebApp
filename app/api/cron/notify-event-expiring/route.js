@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { differenceInDays } from 'date-fns'
 import { getPrismaClient } from '@/lib/server/prisma-client'
 import { getAppUrl } from '@/lib/server/event-routes'
-import { resolveEventRetentionState } from '@/lib/event-retention'
+import { resolveEventRetentionState, FREE_RETENTION_DAYS } from '@/lib/event-retention'
 import { sendEventExpiringReminderEmail } from '@/lib/server/owner-notification-emails'
 import { sendOpsAlert } from '@/lib/server/ops-alerts'
 
@@ -52,6 +52,12 @@ async function runReminders() {
         archiveLocked: false,
         ownerId: { not: null },
         owner: { emailNotificationsEnabled: true },
+        // Retention is never shorter than FREE_RETENTION_DAYS, so an event can
+        // only be within the 30-day reminder window once it is at least
+        // (FREE_RETENTION_DAYS - 30) days old. Once T0 has been sent there is
+        // no further reminder stage, so those events are skipped too.
+        createdAt: { lte: new Date(Date.now() - (FREE_RETENTION_DAYS - 30) * 24 * 60 * 60 * 1000) },
+        retentionReminderT0SentAt: null,
       },
       include: { owner: true },
     })
