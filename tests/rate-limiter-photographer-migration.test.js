@@ -158,7 +158,7 @@ describe('initPhotographerUpload — token-hash Redis identity', () => {
     const { getPrismaClient } = await import('@/lib/server/prisma-client')
     getPrismaClient.mockResolvedValue(makeFakePrisma({ tokenHash }))
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const response = await POST(
       makeRequest({ eventSlug: SLUG, fileName: 'a.jpg', fileSize: 100, mimeType: 'image/jpeg', totalChunks: 1 }),
       { params: { path: ['photographer-upload', token, 'init'] } },
@@ -182,7 +182,7 @@ describe('initPhotographerUpload — token-hash Redis identity', () => {
     const { getPrismaClient } = await import('@/lib/server/prisma-client')
     getPrismaClient.mockResolvedValue(makeFakePrisma({ tokenHash }))
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const doInit = () =>
       POST(
         makeRequest({ eventSlug: SLUG, fileName: 'a.jpg', fileSize: 100, mimeType: 'image/jpeg', totalChunks: 1 }),
@@ -227,7 +227,7 @@ describe('initPhotographerUpload — token-hash Redis identity', () => {
       },
     })
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     await POST(makeRequest({ eventSlug: 'event-a', fileName: 'a.jpg', fileSize: 100, mimeType: 'image/jpeg', totalChunks: 1 }), { params: { path: ['photographer-upload', tokenA, 'init'] } })
     await POST(makeRequest({ eventSlug: 'event-b', fileName: 'b.jpg', fileSize: 100, mimeType: 'image/jpeg', totalChunks: 1 }), { params: { path: ['photographer-upload', tokenB, 'init'] } })
 
@@ -247,7 +247,7 @@ describe('initPhotographerUpload — token-hash Redis identity', () => {
     const { getPrismaClient } = await import('@/lib/server/prisma-client')
     getPrismaClient.mockResolvedValue(makeFakePrisma({ tokenHash }))
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const response = await POST(
       makeRequest({ eventSlug: SLUG, fileName: 'a.jpg', fileSize: 100, mimeType: 'image/jpeg', totalChunks: 1 }),
       { params: { path: ['photographer-upload', token, 'init'] } },
@@ -269,7 +269,7 @@ describe('completePhotographerUpload — token-hash Redis identity, separate cat
     const { getPrismaClient } = await import('@/lib/server/prisma-client')
     getPrismaClient.mockResolvedValue(makeFakePrisma({ tokenHash }))
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     await POST(
       makeRequest({ sessionId: 'session-1' }),
       { params: { path: ['photographer-upload', token, 'complete'] } },
@@ -291,7 +291,7 @@ describe('completePhotographerUpload — token-hash Redis identity, separate cat
     const { getPrismaClient } = await import('@/lib/server/prisma-client')
     getPrismaClient.mockResolvedValue(makeFakePrisma({ tokenHash }))
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const doComplete = () =>
       POST(makeRequest({ sessionId: 'session-1' }), { params: { path: ['photographer-upload', token, 'complete'] } })
 
@@ -315,7 +315,7 @@ describe('completePhotographerUpload — token-hash Redis identity, separate cat
     const { getPrismaClient } = await import('@/lib/server/prisma-client')
     getPrismaClient.mockResolvedValue(makeFakePrisma({ tokenHash }))
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const doComplete = () =>
       POST(makeRequest({ sessionId: 'session-1' }), { params: { path: ['photographer-upload', token, 'complete'] } })
 
@@ -376,7 +376,7 @@ describe('initPhotographerUpload — broad pre-auth IP guard (photographer-init-
     const { getPrismaClient } = await import('@/lib/server/prisma-client')
     getPrismaClient.mockResolvedValue(makeFakePrisma({ tokenHash }))
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     await POST(
       makeRequest({ eventSlug: SLUG, fileName: 'a.jpg', fileSize: 100, mimeType: 'image/jpeg', totalChunks: 1 }),
       { params: { path: ['photographer-upload', token, 'init'] } },
@@ -399,7 +399,7 @@ describe('initPhotographerUpload — broad pre-auth IP guard (photographer-init-
     const { getPrismaClient } = await import('@/lib/server/prisma-client')
     getPrismaClient.mockResolvedValue(prisma)
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const response = await POST(
       makeRequest({ eventSlug: SLUG, fileName: 'a.jpg', fileSize: 100, mimeType: 'image/jpeg', totalChunks: 1 }),
       { params: { path: ['photographer-upload', token, 'init'] } },
@@ -428,7 +428,7 @@ describe('initPhotographerUpload — broad pre-auth IP guard (photographer-init-
     const { getPrismaClient } = await import('@/lib/server/prisma-client')
     getPrismaClient.mockResolvedValue(makeFakePrisma({ tokenHash }))
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const response = await POST(
       makeRequest({ eventSlug: SLUG, fileName: 'a.jpg', fileSize: 100, mimeType: 'image/jpeg', totalChunks: 1 }),
       { params: { path: ['photographer-upload', token, 'init'] } },
@@ -449,7 +449,7 @@ describe('initPhotographerUpload — broad pre-auth IP guard (photographer-init-
     const { getPrismaClient } = await import('@/lib/server/prisma-client')
     getPrismaClient.mockResolvedValue(unresolvedPrisma)
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     for (let i = 0; i < 5; i++) {
       await POST(
         makeRequest({ eventSlug: SLUG, fileName: 'a.jpg', fileSize: 100, mimeType: 'image/jpeg', totalChunks: 1 }),
@@ -476,7 +476,7 @@ describe('initPhotographerUpload — broad pre-auth IP guard (photographer-init-
     const { getPrismaClient } = await import('@/lib/server/prisma-client')
     getPrismaClient.mockResolvedValue(makeFakePrisma({ tokenHash }))
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     await POST(
       makeRequest({ eventSlug: SLUG, fileName: 'a.jpg', fileSize: 100, mimeType: 'image/jpeg', totalChunks: 1 }, { ip: IP }),
       { params: { path: ['photographer-upload', token, 'init'] } },
@@ -507,7 +507,7 @@ describe('initPhotographerUpload — broad pre-auth IP guard (photographer-init-
     const { getPrismaClient } = await import('@/lib/server/prisma-client')
     getPrismaClient.mockResolvedValue(makeFakePrisma({ tokenHash }))
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const response = await POST(
       makeRequest({ eventSlug: SLUG, fileName: 'a.jpg', fileSize: 100, mimeType: 'image/jpeg', totalChunks: 1 }),
       { params: { path: ['photographer-upload', token, 'init'] } },
@@ -529,7 +529,7 @@ describe('completePhotographerUpload — broad pre-auth IP guard (photographer-c
     const { getPrismaClient } = await import('@/lib/server/prisma-client')
     getPrismaClient.mockResolvedValue(makeFakePrisma({ tokenHash }))
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     await POST(
       makeRequest({ sessionId: 'session-1' }),
       { params: { path: ['photographer-upload', token, 'complete'] } },
@@ -553,7 +553,7 @@ describe('completePhotographerUpload — broad pre-auth IP guard (photographer-c
     const { getPrismaClient } = await import('@/lib/server/prisma-client')
     getPrismaClient.mockResolvedValue(prisma)
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const response = await POST(
       makeRequest({ sessionId: 'session-1' }),
       { params: { path: ['photographer-upload', token, 'complete'] } },
@@ -579,7 +579,7 @@ describe('completePhotographerUpload — broad pre-auth IP guard (photographer-c
     const { getPrismaClient } = await import('@/lib/server/prisma-client')
     getPrismaClient.mockResolvedValue(makeFakePrisma({ tokenHash }))
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const initResponse = await POST(
       makeRequest({ eventSlug: SLUG, fileName: 'a.jpg', fileSize: 100, mimeType: 'image/jpeg', totalChunks: 1 }),
       { params: { path: ['photographer-upload', token, 'init'] } },
@@ -602,7 +602,7 @@ describe('completePhotographerUpload — broad pre-auth IP guard (photographer-c
     const { getPrismaClient } = await import('@/lib/server/prisma-client')
     getPrismaClient.mockResolvedValue(makeFakePrisma({ tokenHash }))
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const doComplete = () =>
       POST(makeRequest({ sessionId: 'session-1' }), { params: { path: ['photographer-upload', token, 'complete'] } })
 

@@ -273,7 +273,7 @@ import { readFileSync } from 'fs'
 import { resolve } from 'path'
 
 const routeSrc = readFileSync(
-  resolve(import.meta.dirname, '../app/api/[[...path]]/route.js'),
+  resolve(import.meta.dirname, '../lib/server/owner-routes.js'),
   'utf8'
 )
 

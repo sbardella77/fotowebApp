@@ -72,7 +72,7 @@ vi.mock('@/lib/server/gallery-repository', () => ({
   getGalleryRepositoryMode: vi.fn().mockResolvedValue('local'),
 }))
 
-import { DELETE as CATCHALL_DELETE } from '@/app/api/[[...path]]/route'
+import { DELETE as CATCHALL_DELETE } from './helpers/next-api-router'
 import { DELETE as EVENT_SLUG_DELETE } from '@/app/api/events/[slug]/route'
 import { deletePhotoDerivativesBatch } from '@/lib/server/derivative-cleanup'
 import { deleteStoredFile } from '@/lib/server/storage'

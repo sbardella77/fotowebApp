@@ -14,6 +14,29 @@ const STATIC_ROUTES = [
   [['admin', 'photos', ':photoId'], () => import('@/app/api/admin/photos/[photoId]/route')],
   [['admin', 'metrics', 'traffic'], () => import('@/app/api/admin/metrics/traffic/route')],
   [['admin', 'metrics', 'business'], () => import('@/app/api/admin/metrics/business/route')],
+  [['owner',  'session'], () => import('@/app/api/owner/session/route')],
+  [['owner',  'login'], () => import('@/app/api/owner/login/route')],
+  [['owner',  'logout'], () => import('@/app/api/owner/logout/route')],
+  [['owner',  'resend'], () => import('@/app/api/owner/resend/route')],
+  [['owner',  'recover'], () => import('@/app/api/owner/recover/route')],
+  [['owner',  'forgot-password'], () => import('@/app/api/owner/forgot-password/route')],
+  [['owner',  'reset-password'], () => import('@/app/api/owner/reset-password/route')],
+  [['owner',  'setup'], () => import('@/app/api/owner/setup/route')],
+  [['owner',  'account',  'notifications'], () => import('@/app/api/owner/account/notifications/route')],
+  [['owner',  'events'], () => import('@/app/api/owner/events/route')],
+  [['owner',  'events',  ':slug'], () => import('@/app/api/owner/events/[slug]/route')],
+  [['owner',  'events',  ':slug',  'analytics'], () => import('@/app/api/owner/events/[slug]/analytics/route')],
+  [['owner',  'photos',  ':photoId'], () => import('@/app/api/owner/photos/[photoId]/route')],
+  [['owner',  'events',  ':slug',  'private-delivery'], () => import('@/app/api/owner/events/[slug]/private-delivery/route')],
+  [['owner',  'events',  ':slug',  'private-delivery',  'init'], () => import('@/app/api/owner/events/[slug]/private-delivery/init/route')],
+  [['owner',  'events',  ':slug',  'private-delivery',  'blob'], () => import('@/app/api/owner/events/[slug]/private-delivery/blob/route')],
+  [['owner',  'events',  ':slug',  'private-delivery',  'complete'], () => import('@/app/api/owner/events/[slug]/private-delivery/complete/route')],
+  [['owner',  'private-delivery',  ':assetId'], () => import('@/app/api/owner/private-delivery/[assetId]/route')],
+  [['owner',  'events',  ':slug',  'photographer-links'], () => import('@/app/api/owner/events/[slug]/photographer-links/route')],
+  [['owner',  'events',  ':slug',  'photographer-links',  ':linkId'], () => import('@/app/api/owner/events/[slug]/photographer-links/[linkId]/route')],
+  [['owner',  'events',  ':slug',  'cover'], () => import('@/app/api/owner/events/[slug]/cover/route')],
+  [['owner',  'events',  ':slug',  'moments'], () => import('@/app/api/owner/events/[slug]/moments/route')],
+  [['owner',  'events',  ':slug',  'moments',  ':momentId'], () => import('@/app/api/owner/events/[slug]/moments/[momentId]/route')],
 ]
 
 const match = (pattern, path) => {
@@ -26,7 +49,9 @@ const match = (pattern, path) => {
   return params
 }
 
-async function dispatch(method, request, context) {
+async function dispatch(exportName, request, context) {
+  // Next.js picks the route file's export by the real HTTP method.
+  const method = (request?.method || exportName).toUpperCase()
   const resolved = await context?.params
   const path = resolved?.path || []
   for (const [pattern, load] of STATIC_ROUTES) {
@@ -37,7 +62,7 @@ async function dispatch(method, request, context) {
     return mod[method](request, { params: Promise.resolve(params) })
   }
   const catchAll = await import('@/app/api/[[...path]]/route')
-  return catchAll[method](request, context)
+  return catchAll[exportName](request, context)
 }
 
 export const GET = (request, context) => dispatch('GET', request, context)

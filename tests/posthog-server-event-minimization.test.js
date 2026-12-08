@@ -1,3 +1,4 @@
+import { readLegacyApiSource } from './helpers/legacy-api-source'
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'fs'
 import { resolve } from 'path'
@@ -8,7 +9,7 @@ const read = (relPath) => readFileSync(resolve(ROOT, relPath), 'utf8')
 describe('server-side PostHog event property minimization (PRIVACY-SERVER-001)', () => {
   const webhookSource = read('app/api/stripe/webhook/route.js')
   const fulfillmentSource = read('lib/server/extra-free-event-fulfillment.js')
-  const routeSource = read('app/api/[[...path]]/route.js')
+  const routeSource = readLegacyApiSource()
 
   it('stripe_customer_id is never sent as a PostHog event property in the Stripe webhook handler', () => {
     expect(webhookSource).not.toContain('stripe_customer_id')

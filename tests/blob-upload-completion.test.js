@@ -1,3 +1,4 @@
+import { readLegacyApiSource } from './helpers/legacy-api-source'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { BlobUploadKind, BlobUploadSessionStatus } from '@prisma/client'
 import { BlobNotFoundError } from '@vercel/blob'
@@ -1640,7 +1641,7 @@ describe('Route static checks', () => {
   beforeEach(async () => {
     const { readFileSync } = await import('fs')
     const { resolve } = await import('path')
-    routeContent = readFileSync(resolve('app/api/[[...path]]/route.js'), 'utf8')
+    routeContent = readLegacyApiSource()
   })
 
   it('69. ramo Vercel Private Delivery non usa body.blobUrl', () => {

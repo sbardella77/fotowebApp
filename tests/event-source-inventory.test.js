@@ -542,9 +542,9 @@ describe('inertness — STEP 7.15d.3 narrows this to "exactly one reviewed calle
     // lib/server/event-routes.js, shared by the discrete DELETE
     // /events/:slug route and the admin-session delete path. The owner
     // dashboard's deleteOwnerEvent (its own, separately-reviewed cutover)
-    // still lives in the catch-all and does its own pre-commit snapshot the
-    // same way — no other caller exists anywhere else in the app.
-    expect(callers).toEqual(['app/api/[[...path]]/route.js', 'lib/server/event-routes.js'])
+    // moved verbatim from the catch-all to lib/server/owner-routes.js and does
+    // its own pre-commit snapshot the same way — no other caller exists.
+    expect(callers).toEqual(['lib/server/event-routes.js', 'lib/server/owner-routes.js'])
   })
 
   it('neither repository logs a source url', async () => {

@@ -89,7 +89,7 @@ afterEach(() => {
 describe('POST /api/owner/session — origin check', () => {
   // A. Origin whitelistato → login può procedere (password branch)
   it('A: allows the request to proceed with a whitelisted Origin', async () => {
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const response = await POST(
       makeRequest({ email: OWNER_EMAIL, password: 'whatever' }, { origin: ALLOWED_ORIGIN }),
       { params: { path: ['owner', 'session'] } },
@@ -103,7 +103,7 @@ describe('POST /api/owner/session — origin check', () => {
 
   // B. Origin non whitelistato → 403
   it('B: rejects a non-whitelisted Origin with 403', async () => {
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const response = await POST(
       makeRequest({ email: OWNER_EMAIL, password: 'whatever' }, { origin: EVIL_ORIGIN }),
       { params: { path: ['owner', 'session'] } },
@@ -117,7 +117,7 @@ describe('POST /api/owner/session — origin check', () => {
   // C. richiesta cross-origin rifiutata prima di creare cookie / consultare l'owner
   it('C: rejects before setting a cookie or resolving any owner', async () => {
     const { resolveCanonicalOwner, findOwnerByEmailWithPassword } = await import('@/lib/server/owner-resolution')
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
 
     const response = await POST(
       makeRequest({ email: OWNER_EMAIL, password: 'whatever' }, { origin: EVIL_ORIGIN }),
@@ -141,7 +141,7 @@ describe('POST /api/owner/session — origin check', () => {
       getEventBySlug,
     })
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const response = await POST(
       makeRequest({ email: OWNER_EMAIL, token: managementToken }, { origin: EVIL_ORIGIN }),
       { params: { path: ['owner', 'session'] } },
@@ -159,7 +159,7 @@ describe('POST /api/owner/session — origin check', () => {
 describe('POST /api/owner/login — origin check', () => {
   // A. Origin whitelistato → login può procedere
   it('A: allows the request to proceed with a whitelisted Origin', async () => {
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const response = await POST(
       makeRequest({ email: OWNER_EMAIL, password: 'whatever' }, { origin: ALLOWED_ORIGIN }),
       { params: { path: ['owner', 'login'] } },
@@ -173,7 +173,7 @@ describe('POST /api/owner/login — origin check', () => {
 
   // B. Origin malevolo → 403
   it('B: rejects a malicious Origin with 403', async () => {
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const response = await POST(
       makeRequest({ email: OWNER_EMAIL, password: 'whatever' }, { origin: EVIL_ORIGIN }),
       { params: { path: ['owner', 'login'] } },
@@ -186,7 +186,7 @@ describe('POST /api/owner/login — origin check', () => {
 
   // C. nessun cookie su richiesta rifiutata
   it('C: does not set a cookie on a rejected request', async () => {
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const response = await POST(
       makeRequest({ email: OWNER_EMAIL, password: 'whatever' }, { origin: EVIL_ORIGIN }),
       { params: { path: ['owner', 'login'] } },
@@ -201,7 +201,7 @@ describe('verifySameOriginRequest — behavior when Origin is missing (unchanged
   // to Referer; only rejected when BOTH are absent.
 
   it('falls back to an allowed Referer when Origin is absent', async () => {
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const response = await POST(
       makeRequest(
         { email: OWNER_EMAIL, password: 'whatever' },
@@ -216,7 +216,7 @@ describe('verifySameOriginRequest — behavior when Origin is missing (unchanged
   })
 
   it('rejects with origin_missing when both Origin and Referer are absent', async () => {
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const response = await POST(
       makeRequest({ email: OWNER_EMAIL, password: 'whatever' }, { origin: null, referer: null }),
       { params: { path: ['owner', 'login'] } },

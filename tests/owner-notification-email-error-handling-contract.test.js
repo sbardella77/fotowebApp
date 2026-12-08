@@ -8,7 +8,7 @@ const ROOT = resolve(import.meta.dirname, '..')
 // forgotOwnerPassword/resendOwnerAccess (owner-session endpoints) are still
 // served by the catch-all.
 const source = readFileSync(resolve(ROOT, 'lib/server/event-routes.js'), 'utf8')
-const catchallSource = readFileSync(resolve(ROOT, 'app/api/[[...path]]/route.js'), 'utf8')
+const catchallSource = readFileSync(resolve(ROOT, 'lib/server/owner-routes.js'), 'utf8')
 
 // Discovered during live-Preview QA: sendOwnerNotificationEmail discarded the
 // Resend SDK's own { data, error } result entirely, so an API-level send

@@ -46,7 +46,7 @@ vi.mock('@/lib/server/csrf', () => ({ requireCsrfProtection, verifySameOriginReq
 const { resolveCanonicalOwner } = vi.hoisted(() => ({ resolveCanonicalOwner: vi.fn() }))
 vi.mock('@/lib/server/owner-resolution', () => ({ resolveCanonicalOwner }))
 
-import { GET, PATCH } from '@/app/api/[[...path]]/route'
+import { GET, PATCH } from './helpers/next-api-router'
 
 const PARAMS = { params: { path: ['owner', 'account', 'notifications'] } }
 const OWNER_EMAIL = 'owner@example.com'

@@ -38,7 +38,7 @@ const { requireCsrfProtection, verifySameOriginRequest } = vi.hoisted(() => ({
 vi.mock('@/lib/server/csrf', () => ({ requireCsrfProtection, verifySameOriginRequest }))
 
 import { PhotographerLinkLimitError } from '@/lib/server/prisma-gallery-repository'
-import { GET, POST, DELETE } from '@/app/api/[[...path]]/route'
+import { GET, POST, DELETE } from './helpers/next-api-router'
 
 const OWNER_EMAIL = 'owner@example.com'
 const SLUG = 'wedding-2026'

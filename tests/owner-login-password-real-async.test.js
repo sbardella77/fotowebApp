@@ -96,7 +96,7 @@ async function installOwnerPrismaMock() {
 describe('POST /api/owner/session — real async password verification', () => {
   it('accepts the correct password and issues a session', async () => {
     await installOwnerPrismaMock()
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
 
     const response = await POST(
       makeRequest({ body: { email: OWNER_EMAIL, password: 'CorrectHorseBatteryStaple1!' } }),
@@ -111,7 +111,7 @@ describe('POST /api/owner/session — real async password verification', () => {
 
   it('rejects a wrong password with 401', async () => {
     await installOwnerPrismaMock()
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
 
     const response = await POST(
       makeRequest({ body: { email: OWNER_EMAIL, password: 'TotallyWrongPassword!' } }),
@@ -128,7 +128,7 @@ describe('POST /api/owner/session — real async password verification', () => {
 describe('POST /api/owner/login — real async password verification', () => {
   it('accepts the correct password and issues a session', async () => {
     await installOwnerPrismaMock()
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
 
     const response = await POST(
       makeRequest({ body: { email: OWNER_EMAIL, password: 'CorrectHorseBatteryStaple1!' } }),
@@ -143,7 +143,7 @@ describe('POST /api/owner/login — real async password verification', () => {
 
   it('rejects a wrong password with 401', async () => {
     await installOwnerPrismaMock()
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
 
     const response = await POST(
       makeRequest({ body: { email: OWNER_EMAIL, password: 'TotallyWrongPassword!' } }),
@@ -197,7 +197,7 @@ describe('POST /api/owner/reset-password — persists a real async hash, unchang
       }),
     })
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const response = await POST(
       makeRequest({ body: { token: 'some-raw-reset-token', password: 'BrandNewStrongPassw0rd!23' } }),
       { params: { path: ['owner', 'reset-password'] } },
@@ -264,7 +264,7 @@ describe('POST /api/owner/setup-password — persists a real async hash', () => 
       }),
     })
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const response = await POST(
       makeRequest({ body: { token: 'some-raw-setup-token', password: 'InitialStrongPassw0rd!23' } }),
       { params: { path: ['owner', 'setup'] } },

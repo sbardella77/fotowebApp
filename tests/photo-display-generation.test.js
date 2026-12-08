@@ -1,3 +1,4 @@
+import { readLegacyApiSource } from './helpers/legacy-api-source'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import sharp from 'sharp'
 
@@ -532,7 +533,7 @@ describe('§48 PrivateAsset completion never generates display-v1', () => {
   it('completePrivateDeliveryUpload never references ensureDisplayDerivative/ensurePhotoDisplayDerivative', async () => {
     const { readFileSync } = await import('fs')
     const { resolve } = await import('path')
-    const src = readFileSync(resolve(import.meta.dirname, '..', 'app/api/[[...path]]/route.js'), 'utf8')
+    const src = readLegacyApiSource()
 
     const match = /const completePrivateDeliveryUpload = async[\s\S]*?\n}\n/.exec(src)
     expect(match).not.toBeNull()
@@ -542,7 +543,7 @@ describe('§48 PrivateAsset completion never generates display-v1', () => {
   it('completePhotographerUpload never references ensureDisplayDerivative/ensurePhotoDisplayDerivative', async () => {
     const { readFileSync } = await import('fs')
     const { resolve } = await import('path')
-    const src = readFileSync(resolve(import.meta.dirname, '..', 'app/api/[[...path]]/route.js'), 'utf8')
+    const src = readLegacyApiSource()
 
     const match = /const completePhotographerUpload = async[\s\S]*?\n}\n/.exec(src)
     expect(match).not.toBeNull()
