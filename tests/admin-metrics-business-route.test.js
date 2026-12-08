@@ -104,7 +104,7 @@ afterEach(() => {
 
 describe('GET /api/admin/metrics/business', () => {
   it('unauthenticated request is rejected with 401 and never computes metrics', async () => {
-    const { GET } = await import('@/app/api/[[...path]]/route')
+    const { GET } = await import('./helpers/next-api-router')
     const { getAdminBusinessMetrics } = await import('@/lib/server/admin-business-dashboard')
 
     const response = await GET(makeRequest(), { params: { path: ['admin', 'metrics', 'business'] } })
@@ -114,7 +114,7 @@ describe('GET /api/admin/metrics/business', () => {
   })
 
   it('auth happens before any Postgres/PostHog work: an invalid range is rejected with 400 and metrics are never computed', async () => {
-    const { GET } = await import('@/app/api/[[...path]]/route')
+    const { GET } = await import('./helpers/next-api-router')
     const { getAdminBusinessMetrics } = await import('@/lib/server/admin-business-dashboard')
     const cookie = await buildAdminCookie()
 
@@ -128,7 +128,7 @@ describe('GET /api/admin/metrics/business', () => {
   })
 
   it("range=all is deferred (501), matching admin/metrics/traffic", async () => {
-    const { GET } = await import('@/app/api/[[...path]]/route')
+    const { GET } = await import('./helpers/next-api-router')
     const { getAdminBusinessMetrics } = await import('@/lib/server/admin-business-dashboard')
     const cookie = await buildAdminCookie()
 
@@ -142,7 +142,7 @@ describe('GET /api/admin/metrics/business', () => {
   })
 
   it.each(['7d', '30d', '90d'])('accepts range=%s for an authenticated admin', async (range) => {
-    const { GET } = await import('@/app/api/[[...path]]/route')
+    const { GET } = await import('./helpers/next-api-router')
     const { getAdminBusinessMetrics } = await import('@/lib/server/admin-business-dashboard')
     getAdminBusinessMetrics.mockResolvedValue(fakeBusinessMetrics({ range }))
     const cookie = await buildAdminCookie()
@@ -159,7 +159,7 @@ describe('GET /api/admin/metrics/business', () => {
   })
 
   it('defaults to range=30d when no range param is given', async () => {
-    const { GET } = await import('@/app/api/[[...path]]/route')
+    const { GET } = await import('./helpers/next-api-router')
     const { getAdminBusinessMetrics } = await import('@/lib/server/admin-business-dashboard')
     getAdminBusinessMetrics.mockResolvedValue(fakeBusinessMetrics())
     const cookie = await buildAdminCookie()
@@ -170,7 +170,7 @@ describe('GET /api/admin/metrics/business', () => {
   })
 
   it('database unavailable (no prisma client) returns 503 and never computes metrics', async () => {
-    const { GET } = await import('@/app/api/[[...path]]/route')
+    const { GET } = await import('./helpers/next-api-router')
     const { getPrismaClient } = await import('@/lib/server/prisma-client')
     const { getAdminBusinessMetrics } = await import('@/lib/server/admin-business-dashboard')
     getPrismaClient.mockResolvedValue(null)
@@ -186,7 +186,7 @@ describe('GET /api/admin/metrics/business', () => {
   })
 
   it('an unexpected orchestration failure returns a safe 502 without leaking internals', async () => {
-    const { GET } = await import('@/app/api/[[...path]]/route')
+    const { GET } = await import('./helpers/next-api-router')
     const { getAdminBusinessMetrics } = await import('@/lib/server/admin-business-dashboard')
     getAdminBusinessMetrics.mockRejectedValue(new Error('internal trace id abc123 connection string leaked'))
     const cookie = await buildAdminCookie()
@@ -203,7 +203,7 @@ describe('GET /api/admin/metrics/business', () => {
   })
 
   it('response contains only aggregate fields — no PII, no identifiers', async () => {
-    const { GET } = await import('@/app/api/[[...path]]/route')
+    const { GET } = await import('./helpers/next-api-router')
     const { getAdminBusinessMetrics } = await import('@/lib/server/admin-business-dashboard')
     getAdminBusinessMetrics.mockResolvedValue(fakeBusinessMetrics())
     const cookie = await buildAdminCookie()
@@ -227,7 +227,7 @@ describe('GET /api/admin/metrics/business', () => {
   })
 
   it('the funnel never contains a Paid stage, even though Paid Accounts still appears under monetization', async () => {
-    const { GET } = await import('@/app/api/[[...path]]/route')
+    const { GET } = await import('./helpers/next-api-router')
     const { getAdminBusinessMetrics } = await import('@/lib/server/admin-business-dashboard')
     getAdminBusinessMetrics.mockResolvedValue(fakeBusinessMetrics())
     const cookie = await buildAdminCookie()
@@ -245,7 +245,7 @@ describe('GET /api/admin/metrics/business', () => {
   })
 
   it('zero-value metrics are preserved as zero, not omitted or coerced', async () => {
-    const { GET } = await import('@/app/api/[[...path]]/route')
+    const { GET } = await import('./helpers/next-api-router')
     const { getAdminBusinessMetrics } = await import('@/lib/server/admin-business-dashboard')
     getAdminBusinessMetrics.mockResolvedValue(fakeBusinessMetrics({
       acquisition: { visitors: { current: 0 }, signups: { current: 0, previous: 0, percentageChange: { value: 0, trend: 'flat' } } },

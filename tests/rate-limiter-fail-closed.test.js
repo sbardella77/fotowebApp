@@ -111,7 +111,7 @@ describe('20 — POST /admin/login under Redis error', () => {
     await installRedis({ evalImpl: evalMock, ttlImpl: ttlMock })
     await setupCommonMocks()
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const response = await POST(
       makeRequest({ body: { password: 'wrong-password' } }),
       { params: { path: ['admin', 'login'] } },
@@ -133,7 +133,7 @@ describe('21 — POST /owner/login: Redis error on the IP bucket short-circuits 
     await installRedis({ evalImpl: evalMock, ttlImpl: ttlMock })
     await setupCommonMocks()
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const response = await POST(
       makeRequest({ body: { email: OWNER_EMAIL, password: 'whatever' } }),
       { params: { path: ['owner', 'login'] } },
@@ -158,7 +158,7 @@ describe('22 — POST /owner/login: IP bucket healthy, email bucket errors', () 
     await installRedis({ evalImpl: evalMock, ttlImpl: ttlMock })
     await setupCommonMocks()
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const response = await POST(
       makeRequest({ body: { email: OWNER_EMAIL, password: 'whatever' } }),
       { params: { path: ['owner', 'login'] } },
@@ -181,7 +181,7 @@ describe('23 — POST /owner/reset-password: Redis error on the IP bucket short-
     await installRedis({ evalImpl: evalMock, ttlImpl: ttlMock })
     await setupCommonMocks()
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const response = await POST(
       makeRequest({ body: { token: 'some-reset-token', password: 'StrongPassw0rd!23' } }),
       { params: { path: ['owner', 'reset-password'] } },
@@ -232,7 +232,7 @@ describe('25 — Redis healthy and over quota: 429 unchanged with dynamic Retry-
     await installRedis({ evalImpl: evalMock, ttlImpl: ttlMock })
     await setupCommonMocks()
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
 
     for (let i = 0; i < 5; i++) {
       await POST(makeRequest({ body: { password: 'wrong-password' } }), { params: { path: ['admin', 'login'] } })
@@ -255,7 +255,7 @@ describe('26 — Redis not configured: admin/login keeps existing in-memory beha
     delete process.env.UPSTASH_REDIS_REST_TOKEN
     await setupCommonMocks()
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
 
     for (let i = 0; i < 5; i++) {
       const response = await POST(makeRequest({ body: { password: 'wrong-password' } }), { params: { path: ['admin', 'login'] } })

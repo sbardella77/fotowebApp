@@ -172,7 +172,7 @@ describe('SESSION_ONLY endpoints — no Access-Control-* headers', () => {
 
   for (const { name, path, build } of cases) {
     it(`${name} has no Access-Control-* headers`, async () => {
-      const { GET, POST, PATCH } = await import('@/app/api/[[...path]]/route')
+      const { GET, POST, PATCH } = await import('./helpers/next-api-router')
       const request = await build()
       const dispatch = { GET, POST, PATCH }[request.method]
       const response = await dispatch(request, { params: { path } })
@@ -185,13 +185,13 @@ describe('SESSION_ONLY endpoints — no Access-Control-* headers', () => {
 
 describe('PUBLIC endpoints — unchanged Access-Control-* headers', () => {
   it('GET /api/events keeps public CORS headers', async () => {
-    const { GET } = await import('@/app/api/[[...path]]/route')
+    const { GET } = await import('./helpers/next-api-router')
     const response = await GET(makeRequest({ method: 'GET' }), { params: { path: ['events'] } })
     expectPublicCorsHeaders(response)
   })
 
   it('GET /api/events/:slug keeps public CORS headers (even on 404)', async () => {
-    const { GET } = await import('@/app/api/[[...path]]/route')
+    const { GET } = await import('./helpers/next-api-router')
     const response = await GET(makeRequest({ method: 'GET' }), { params: { path: ['events', 'unknown-slug'] } })
     expect(response.status).toBe(404)
     expectPublicCorsHeaders(response)
@@ -208,7 +208,7 @@ describe('PUBLIC endpoints — unchanged Access-Control-* headers', () => {
   })
 
   it('GET /api/photographer-upload/:token keeps public CORS headers (even on invalid token)', async () => {
-    const { GET } = await import('@/app/api/[[...path]]/route')
+    const { GET } = await import('./helpers/next-api-router')
     const response = await GET(makeRequest({ method: 'GET' }), { params: { path: ['photographer-upload', 'invalid-token'] } })
     expect(response.status).toBe(403)
     expectPublicCorsHeaders(response)
@@ -219,7 +219,7 @@ describe('PUBLIC endpoints — unchanged Access-Control-* headers', () => {
 
 describe('SESSION_ONLY endpoint with a malicious Origin', () => {
   it('POST /api/owner/login rejects Origin: https://evil.example without leaking CORS headers', async () => {
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const response = await POST(
       makeRequest({ method: 'POST', origin: EVIL_ORIGIN, body: { email: OWNER_EMAIL, password: 'whatever' } }),
       { params: { path: ['owner', 'login'] } },
@@ -232,7 +232,7 @@ describe('SESSION_ONLY endpoint with a malicious Origin', () => {
   })
 
   it('POST /api/admin/login rejects Origin: https://evil.example without leaking CORS headers', async () => {
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const response = await POST(
       makeRequest({ method: 'POST', origin: EVIL_ORIGIN, body: { password: ADMIN_PASSWORD } }),
       { params: { path: ['admin', 'login'] } },
@@ -249,14 +249,14 @@ describe('SESSION_ONLY endpoint with a malicious Origin', () => {
 
 describe('SESSION_ONLY error responses — status code diversity', () => {
   it('401 — GET /api/owner/events without a session cookie', async () => {
-    const { GET } = await import('@/app/api/[[...path]]/route')
+    const { GET } = await import('./helpers/next-api-router')
     const response = await GET(makeRequest({ method: 'GET' }), { params: { path: ['owner', 'events'] } })
     expect(response.status).toBe(401)
     expectNoCorsHeaders(response)
   })
 
   it('403 — PATCH /api/owner/events/:slug with a valid session but no CSRF token', async () => {
-    const { PATCH } = await import('@/app/api/[[...path]]/route')
+    const { PATCH } = await import('./helpers/next-api-router')
     const response = await PATCH(
       makeRequest({ method: 'PATCH', origin: ALLOWED_ORIGIN, cookie: await buildOwnerCookie(), body: { name: 'New name' } }),
       { params: { path: ['owner', 'events', 'some-slug'] } },
@@ -266,7 +266,7 @@ describe('SESSION_ONLY error responses — status code diversity', () => {
   })
 
   it('404 — GET /api/owner/events/:slug for a room the owner does not have', async () => {
-    const { GET } = await import('@/app/api/[[...path]]/route')
+    const { GET } = await import('./helpers/next-api-router')
     const response = await GET(
       makeRequest({ method: 'GET', cookie: await buildOwnerCookie() }),
       { params: { path: ['owner', 'events', 'some-slug'] } },
@@ -279,7 +279,7 @@ describe('SESSION_ONLY error responses — status code diversity', () => {
     const { getPrismaClient } = await import('@/lib/server/prisma-client')
     getPrismaClient.mockResolvedValue(null)
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const response = await POST(
       makeRequest({
         method: 'POST',

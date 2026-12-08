@@ -684,7 +684,14 @@ describe('dormancy — STEP 7.15e narrows this to "no browser/public-response wi
     expect(route.src).not.toMatch(/getDisplayDerivative\s*\(/)
     expect(route.src).not.toMatch(/transformDisplayImage\s*\(/)
     expect(route.src).not.toMatch(/ensureDisplayDerivative\s*\(/)
-    expect(route.src).toMatch(/ensurePhotoDisplayDerivativeStatus\s*\(/)
+    // The wrapper moved to lib/server/ensure-photo-display.js (shared with the
+    // extracted admin routes); the route must import it, and it must delegate.
+    expect(route.src).toMatch(/from '@\/lib\/server\/ensure-photo-display'/)
+    const { readFileSync: readSrc } = await import('node:fs')
+    const { resolve: resolvePath } = await import('node:path')
+    const wrapper = readSrc(resolvePath(import.meta.dirname, '..', 'lib/server/ensure-photo-display.js'), 'utf8')
+    expect(wrapper).toMatch(/ensurePhotoDisplayDerivativeStatus\s*\(/)
+    expect(wrapper).not.toMatch(/getDisplayDerivative\s*\(|transformDisplayImage\s*\(/)
   })
 
   // Download Representation Contract v1: lib/server/download-representation.js

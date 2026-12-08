@@ -95,7 +95,7 @@ describe('A/C — Redis not configured: admin/login preserves the 5/15m IP limit
   it('allows 5 attempts then blocks the 6th with 429 + Retry-After, using in-memory (no Redis client constructed)', async () => {
     await setupCommonMocks()
     const { Redis } = await import('@upstash/redis')
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
 
     for (let i = 0; i < 5; i++) {
       const response = await POST(
@@ -132,7 +132,7 @@ describe('B — Redis configured and healthy: admin/login uses checkRateLimit/Re
     Redis.mockImplementation(function () { return { eval: evalMock, ttl: ttlMock } })
 
     await setupCommonMocks()
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
 
     const response = await POST(
       makeRequest({ body: { password: 'wrong-password' } }),
@@ -154,7 +154,7 @@ describe('B — Redis configured and healthy: admin/login uses checkRateLimit/Re
     Redis.mockImplementation(function () { return { eval: evalMock, ttl: ttlMock } })
 
     await setupCommonMocks()
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
 
     for (let i = 0; i < 5; i++) {
       await POST(makeRequest({ body: { password: 'wrong-password' } }), { params: { path: ['admin', 'login'] } })
@@ -185,7 +185,7 @@ describe('D — POST /owner/login applies both IP and email limits (Redis-backed
     Redis.mockImplementation(function () { return { eval: evalMock, ttl: ttlMock } })
 
     await setupCommonMocks()
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
 
     await POST(
       makeRequest({ body: { email: OWNER_EMAIL, password: 'whatever' } }),
@@ -216,7 +216,7 @@ describe('D — POST /owner/login applies both IP and email limits (Redis-backed
     Redis.mockImplementation(function () { return { eval: evalMock, ttl: ttlMock } })
 
     await setupCommonMocks()
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
 
     for (let i = 0; i < 5; i++) {
       await POST(makeRequest({ body: { email: OWNER_EMAIL, password: 'x' } }), { params: { path: ['owner', 'login'] } })
@@ -241,7 +241,7 @@ describe('E — forgot-password and resend keep IP + email keys', () => {
     Redis.mockImplementation(function () { return { eval: evalMock, ttl: ttlMock } })
 
     await setupCommonMocks()
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
 
     await POST(
       makeRequest({ body: { email: OWNER_EMAIL } }),
@@ -265,7 +265,7 @@ describe('E — forgot-password and resend keep IP + email keys', () => {
     Redis.mockImplementation(function () { return { eval: evalMock, ttl: ttlMock } })
 
     await setupCommonMocks()
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
 
     await POST(
       makeRequest({ body: { email: OWNER_EMAIL } }),
@@ -290,7 +290,7 @@ describe('F — POST /owner/reset-password keeps IP + hashed-token keys', () => 
 
     await setupCommonMocks()
     const { hashPasswordResetToken } = await import('@/lib/server/owner-auth')
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
 
     const rawToken = 'some-reset-token-value'
     const response = await POST(
@@ -313,7 +313,7 @@ describe('F — POST /owner/reset-password keeps IP + hashed-token keys', () => 
 
     await setupCommonMocks()
     const { hashPasswordResetToken } = await import('@/lib/server/owner-auth')
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
 
     const rawToken = 'some-setup-token-value'
     await POST(
@@ -338,7 +338,7 @@ describe('G — remaining migrated endpoints: owner/session and admin/setup', ()
     Redis.mockImplementation(function () { return { eval: evalMock, ttl: ttlMock } })
 
     await setupCommonMocks()
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
 
     await POST(
       makeRequest({ body: { email: OWNER_EMAIL, password: 'whatever' } }),
@@ -358,7 +358,7 @@ describe('G — remaining migrated endpoints: owner/session and admin/setup', ()
     Redis.mockImplementation(function () { return { eval: evalMock, ttl: ttlMock } })
 
     await setupCommonMocks()
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
 
     // With the 'env' admin driver (ADMIN_PASSWORD set), setupLocalAdminPassword
     // always rejects by design ("Admin password is controlled by environment
@@ -387,7 +387,7 @@ describe('Redis configured but erroring at runtime — fail-open to in-memory (u
     Redis.mockImplementation(function () { return { eval: evalMock, ttl: ttlMock } })
 
     await setupCommonMocks()
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
 
     const response = await POST(
       makeRequest({ body: { password: 'wrong-password' } }),

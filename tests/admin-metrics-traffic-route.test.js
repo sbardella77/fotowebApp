@@ -62,7 +62,7 @@ afterEach(() => {
 
 describe('GET /api/admin/metrics/traffic', () => {
   it('3. unauthenticated request is rejected with 401 and never calls PostHog', async () => {
-    const { GET } = await import('@/app/api/[[...path]]/route')
+    const { GET } = await import('./helpers/next-api-router')
     const { getTrafficMetrics } = await import('@/lib/server/admin-analytics-posthog')
 
     const response = await GET(makeRequest(), { params: { path: ['admin', 'metrics', 'traffic'] } })
@@ -72,7 +72,7 @@ describe('GET /api/admin/metrics/traffic', () => {
   })
 
   it('5. an invalid range is rejected with 400 and PostHog is never called', async () => {
-    const { GET } = await import('@/app/api/[[...path]]/route')
+    const { GET } = await import('./helpers/next-api-router')
     const { getTrafficMetrics } = await import('@/lib/server/admin-analytics-posthog')
     const cookie = await buildAdminCookie()
 
@@ -86,7 +86,7 @@ describe('GET /api/admin/metrics/traffic', () => {
   })
 
   it('4. arbitrary/SQL-shaped input in the range param cannot reach a query — rejected as an invalid enum value', async () => {
-    const { GET } = await import('@/app/api/[[...path]]/route')
+    const { GET } = await import('./helpers/next-api-router')
     const { getTrafficMetrics } = await import('@/lib/server/admin-analytics-posthog')
     const cookie = await buildAdminCookie()
 
@@ -103,7 +103,7 @@ describe('GET /api/admin/metrics/traffic', () => {
   })
 
   it("range=all is explicitly deferred (501), not silently accepted or rejected as invalid", async () => {
-    const { GET } = await import('@/app/api/[[...path]]/route')
+    const { GET } = await import('./helpers/next-api-router')
     const { getTrafficMetrics } = await import('@/lib/server/admin-analytics-posthog')
     const cookie = await buildAdminCookie()
 
@@ -117,7 +117,7 @@ describe('GET /api/admin/metrics/traffic', () => {
   })
 
   it('authenticated admin + valid range returns aggregate-only data with no PII fields', async () => {
-    const { GET } = await import('@/app/api/[[...path]]/route')
+    const { GET } = await import('./helpers/next-api-router')
     const { getTrafficMetrics } = await import('@/lib/server/admin-analytics-posthog')
     getTrafficMetrics.mockResolvedValue({
       visitors: { count: 10, daily: [{ date: '2026-09-01', visitors: 10 }] },
@@ -146,7 +146,7 @@ describe('GET /api/admin/metrics/traffic', () => {
   })
 
   it('defaults to range=30d when no range param is given', async () => {
-    const { GET } = await import('@/app/api/[[...path]]/route')
+    const { GET } = await import('./helpers/next-api-router')
     const { getTrafficMetrics } = await import('@/lib/server/admin-analytics-posthog')
     getTrafficMetrics.mockResolvedValue({
       visitors: { count: 0, daily: [] },
@@ -161,7 +161,7 @@ describe('GET /api/admin/metrics/traffic', () => {
   })
 
   it('7. a PostHogQueryError never leaks the raw upstream error body to the client', async () => {
-    const { GET } = await import('@/app/api/[[...path]]/route')
+    const { GET } = await import('./helpers/next-api-router')
     const { getTrafficMetrics } = await import('@/lib/server/admin-analytics-posthog')
     const { PostHogQueryError, POSTHOG_ERROR } = await import('@/lib/server/posthog-query')
     getTrafficMetrics.mockRejectedValue(
@@ -181,7 +181,7 @@ describe('GET /api/admin/metrics/traffic', () => {
   })
 
   it('a POSTHOG_NOT_CONFIGURED error maps to a safe 503, not a crash', async () => {
-    const { GET } = await import('@/app/api/[[...path]]/route')
+    const { GET } = await import('./helpers/next-api-router')
     const { getTrafficMetrics } = await import('@/lib/server/admin-analytics-posthog')
     const { PostHogQueryError, POSTHOG_ERROR } = await import('@/lib/server/posthog-query')
     getTrafficMetrics.mockRejectedValue(new PostHogQueryError(POSTHOG_ERROR.NOT_CONFIGURED, 'not configured'))
