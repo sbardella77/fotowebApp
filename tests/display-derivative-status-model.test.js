@@ -99,9 +99,11 @@ describe('both Photo-creation call sites explicitly set PENDING for genuinely ne
   })
 })
 
-describe('route.js ensurePhotoDisplayDerivative is a thin delegating wrapper (TASK-03 Phase 1A)', () => {
+describe('ensurePhotoDisplayDerivative (lib/server/ensure-photo-display.js, moved out of route.js) is a thin delegating wrapper (TASK-03 Phase 1A)', () => {
   it('contains no try/catch of its own — the invariant below is enforced at its one delegate instead', () => {
-    const fn = /async function ensurePhotoDisplayDerivative[\s\S]*?\n}\n/.exec(ROUTE_SRC)
+    const ENSURE_SRC = readFileSync(resolve(import.meta.dirname, '..', 'lib/server/ensure-photo-display.js'), 'utf8')
+    expect(ROUTE_SRC).toMatch(/import \{ ensurePhotoDisplayDerivative \} from '@\/lib\/server\/ensure-photo-display'/)
+    const fn = /async function ensurePhotoDisplayDerivative[\s\S]*?\n}\n/.exec(ENSURE_SRC)
     expect(fn).not.toBeNull()
     expect(fn[0]).not.toMatch(/\btry\s*\{/)
     expect(fn[0]).toMatch(/ensurePhotoDisplayDerivativeStatus\(/)

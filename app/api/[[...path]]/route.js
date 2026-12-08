@@ -1,124 +1,40 @@
-import { createHash, randomUUID } from 'crypto'
+import { ensurePhotoDisplayDerivative } from '@/lib/server/ensure-photo-display'
+import { buildRateLimitBackendErrorResponse } from '@/lib/server/api-response'
+import { randomUUID } from 'crypto'
 import { head } from '@vercel/blob'
-import {
-  generateManagementToken,
-  hashManagementToken,
-  verifyManagementToken,
-} from '@/lib/server/management-token'
-import {
-  generatePhotographerUploadToken,
-  hashPhotographerUploadToken,
-  verifyPhotographerUploadToken,
-} from '@/lib/server/photographer-token'
+import { verifyManagementToken } from '@/lib/server/management-token'
+import { generatePhotographerUploadToken, hashPhotographerUploadToken } from '@/lib/server/photographer-token'
 import { NextResponse } from 'next/server'
 import { resend } from '@/lib/server/resend-client'
 import { buildEmail } from '@/lib/server/email/email-layout'
-import {
-  adminMetricsRangeSchema,
-  adminModerationSchema,
-  adminPasswordSchema,
-  blobUploadSessionCompleteSchema,
-  createPhotographerUploadLinkSchema,
-  MAX_FILE_SIZE_BYTES,
-  MAX_PRIVATE_DELIVERY_FILE_SIZE_BYTES,
-  privateDeliveryLocalUploadCompleteSchema,
-  privateDeliveryUploadInitSchema,
-  slugify,
-  updateEventSchema,
-} from '@/lib/server/schemas'
-import {
-  ADMIN_COOKIE_NAME,
-  createAdminSessionToken,
-  getAdminAuthStatus,
-  getAdminCookieOptions,
-  setupLocalAdminPassword,
-  verifyAdminPassword,
-  verifyAdminSessionToken,
-} from '@/lib/server/admin-auth'
-import {
-  OWNER_COOKIE_NAME,
-  createOwnerSessionToken,
-  createRecoveryToken,
-  createSetupToken,
-  getOwnerCookieOptions,
-  hashPasswordResetToken,
-  verifyOwnerSessionToken,
-  verifyRecoveryToken,
-  verifySetupToken,
-} from '@/lib/server/owner-auth'
-import {
-  createPasswordResetTokenForOwner,
-  findValidPasswordResetToken,
-} from '@/lib/server/password-reset-tokens'
+import { adminModerationSchema, blobUploadSessionCompleteSchema, createPhotographerUploadLinkSchema, privateDeliveryLocalUploadCompleteSchema, privateDeliveryUploadInitSchema, slugify, updateEventSchema } from '@/lib/server/schemas'
+import { OWNER_COOKIE_NAME, createOwnerSessionToken, getOwnerCookieOptions, hashPasswordResetToken, verifyOwnerSessionToken, verifyRecoveryToken } from '@/lib/server/owner-auth'
+import { createPasswordResetTokenForOwner, findValidPasswordResetToken } from '@/lib/server/password-reset-tokens'
 import { getGalleryRepository } from '@/lib/server/gallery-repository'
 import { sendOpsAlert } from '@/lib/server/ops-alerts'
 import { PhotographerLinkLimitError } from '@/lib/server/prisma-gallery-repository'
 import { createPasswordHash, verifyPassword, validatePassword } from '@/lib/server/owner-password'
-import {
-  checkRateLimit,
-  rateLimit,
-  getClientIp,
-  hashIdentifier,
-  AUTH_LIMITS,
-  RATE_LIMITS,
-  OWNER_WRITE_LIMITS,
-  ADMIN_LIMITS,
-} from '@/lib/server/rate-limiter'
+import { checkRateLimit, rateLimit, getClientIp, hashIdentifier, AUTH_LIMITS, RATE_LIMITS, OWNER_WRITE_LIMITS } from '@/lib/server/rate-limiter'
 import { requireCsrfProtection, verifySameOriginRequest } from '@/lib/server/csrf'
 import { withTiming } from '@/lib/server/timing'
 import { UploadTokenMismatchError } from '@/lib/server/storage/local-storage'
 import { trackServerEvent } from '@/lib/analytics/track-server'
 import { getOwnerAnalyticsId } from '@/lib/analytics/identity'
-import { getTrafficMetrics } from '@/lib/server/admin-analytics-posthog'
-import { PostHogQueryError, POSTHOG_ERROR } from '@/lib/server/posthog-query'
-import { getAdminBusinessMetrics } from '@/lib/server/admin-business-dashboard'
-import {
-  EVENT_OWNER_CLAIM_COMPLETED,
-  EVENT_OWNER_LOGGED_IN,
-  EVENT_RATE_LIMIT_HIT,
-  EVENT_PRIVATE_DELIVERY_UPLOAD_STARTED,
-  EVENT_PRIVATE_DELIVERY_UPLOAD_COMPLETED,
-  EVENT_PRIVATE_DELIVERY_DELETED,
-  EVENT_PHOTOGRAPHER_UPLOAD_LINK_CREATED,
-  EVENT_PHOTOGRAPHER_UPLOAD_LINK_REVOKED,
-  EVENT_PHOTOGRAPHER_UPLOAD_STARTED,
-  EVENT_PHOTOGRAPHER_UPLOAD_COMPLETED,
-  EVENT_PHOTOGRAPHER_UPLOAD_FAILED,
-} from '@/lib/analytics/events'
+import { EVENT_OWNER_CLAIM_COMPLETED, EVENT_OWNER_LOGGED_IN, EVENT_RATE_LIMIT_HIT, EVENT_PRIVATE_DELIVERY_UPLOAD_STARTED, EVENT_PRIVATE_DELIVERY_UPLOAD_COMPLETED, EVENT_PRIVATE_DELIVERY_DELETED, EVENT_PHOTOGRAPHER_UPLOAD_LINK_CREATED, EVENT_PHOTOGRAPHER_UPLOAD_LINK_REVOKED, EVENT_PHOTOGRAPHER_UPLOAD_STARTED, EVENT_PHOTOGRAPHER_UPLOAD_COMPLETED } from '@/lib/analytics/events'
 import { BlobUploadKind } from '@prisma/client'
 import { createServerBoundBlobUploadInit } from '@/lib/server/blob-upload-init'
-import {
-  BlobUploadCompletionError,
-  completePrivateAssetBlobUpload,
-} from '@/lib/server/blob-upload-completion'
+import { BlobUploadCompletionError, completePrivateAssetBlobUpload } from '@/lib/server/blob-upload-completion'
 import { handleBlobUploadTokenRequest } from '@/lib/server/blob-upload-token-route'
 import { getPrismaClient } from '@/lib/server/prisma-client'
-import {
-  deleteStoredFile,
-  getStoredNameFromBlobPathname,
-  getStorageDriver,
-  localStorageDriver,
-} from '@/lib/server/storage'
+import { deleteStoredFile, getStorageDriver, localStorageDriver } from '@/lib/server/storage'
 import { deleteEventScopedStoredFile } from '@/lib/server/event-scoped-storage-delete'
 import { deletePhotoDerivatives } from '@/lib/server/derivative-cleanup'
-import { ensurePhotoDisplayDerivativeStatus } from '@/lib/server/photo-display-derivative-status'
 import { serializeProviderError } from '@/lib/server/safe-log'
 import { checkPrivateDeliveryEntitlement } from '@/lib/server/entitlements'
 import { getEffectiveEventAccessState } from '@/lib/server/event-access'
 import { resolveCanonicalOwner } from '@/lib/server/owner-resolution'
-import {
-  deleteManagedEventCover,
-  getCoverStoragePath,
-  optimizeCoverBuffer,
-} from '@/lib/server/event-cover-storage'
-import {
-  routeRoot,
-  listEvents,
-  createEvent,
-  getEvent,
-  getAppUrl,
-  cleanupBlobsAfterEventDelete,
-} from '@/lib/server/event-routes'
+import { deleteManagedEventCover, getCoverStoragePath, optimizeCoverBuffer } from '@/lib/server/event-cover-storage'
+import { routeRoot, listEvents, createEvent, getEvent, getAppUrl, cleanupBlobsAfterEventDelete } from '@/lib/server/event-routes'
 
 export const runtime = 'nodejs'
 // Event deletion can walk the authoritative (uncapped) source inventory
@@ -142,19 +58,6 @@ const jsonPrivate = (payload, status = 200) => {
   return NextResponse.json(payload, { status })
 }
 
-// A few SESSION_ONLY admin endpoints delegate their response construction to
-// shared handlers that are also the direct PUBLIC handler for the equivalent
-// guest-facing route (e.g. listAdminEvents delegates to the same listEvents()
-// used by GET /events). Those shared handlers must stay on json() so the
-// PUBLIC route keeps its current CORS behavior; this helper strips the CORS
-// headers back off only at the SESSION_ONLY wrapper, after admin auth has
-// already been verified, without touching the shared PUBLIC handler itself.
-const stripPublicCorsHeaders = (response) => {
-  response.headers.delete('Access-Control-Allow-Origin')
-  response.headers.delete('Access-Control-Allow-Methods')
-  response.headers.delete('Access-Control-Allow-Headers')
-  return response
-}
 
 const formatZodError = (error) => {
   return error.issues?.map((issue) => issue.message).join(', ') || 'Invalid request payload'
@@ -186,28 +89,9 @@ const logDbError = (error, route, startTime) => {
 
 const getSegments = (params) => params?.path || []
 
-const getAdminAuthentication = async (request) => {
-  const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value
-  return verifyAdminSessionToken(token)
-}
 
-const requireAdmin = async (request) => {
-  const authenticated = await getAdminAuthentication(request)
-  return authenticated ? null : jsonPrivate({ error: 'Admin authentication required' }, 401)
-}
 
-const setAdminSessionCookie = async (response) => {
-  response.cookies.set(ADMIN_COOKIE_NAME, await createAdminSessionToken(), getAdminCookieOptions())
-  return response
-}
 
-const clearAdminSessionCookie = (response) => {
-  response.cookies.set(ADMIN_COOKIE_NAME, '', {
-    ...getAdminCookieOptions(),
-    maxAge: 0,
-  })
-  return response
-}
 
 const getOwnerAuthentication = async (request) => {
   const token = request.cookies.get(OWNER_COOKIE_NAME)?.value
@@ -229,18 +113,6 @@ const requireOwnerWithCsrf = async (request) => {
   return email
 }
 
-const requireAdminWithCsrf = async (request) => {
-  const adminError = await requireAdmin(request)
-  if (adminError) return adminError
-  const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value
-  const adminSession = token ? await verifyAdminSessionToken(token) : null
-  const subject = `admin:${adminSession?.id || adminSession?.email || 'session'}`
-  const csrf = requireCsrfProtection(request, subject)
-  if (!csrf.success) {
-    return jsonPrivate({ error: csrf.message, code: csrf.code }, csrf.status)
-  }
-  return null
-}
 
 const buildRateLimitResponse = (result) => {
   const response = json(
@@ -255,21 +127,6 @@ const buildRateLimitResponse = (result) => {
   return response
 }
 
-// AUTH_CRITICAL-only: returned when checkRateLimit() reports backendError,
-// i.e. Redis is configured but failed at runtime for this check. Uses
-// jsonPrivate() (not json()) because every caller of this helper is a
-// SESSION_ONLY endpoint. Never exposes Redis/Upstash or the raw error.
-const buildRateLimitBackendErrorResponse = () => {
-  const response = jsonPrivate(
-    {
-      error: 'Authentication temporarily unavailable. Please try again shortly.',
-      code: 'rate_limit_backend_unavailable',
-    },
-    503,
-  )
-  response.headers.set('Retry-After', '30')
-  return response
-}
 
 const checkOwnerRateLimit = async (request, ownerEmail, limitConfig) => {
   const clientIp = getClientIp(request)
@@ -286,21 +143,6 @@ const checkOwnerRateLimit = async (request, ownerEmail, limitConfig) => {
   return null
 }
 
-const checkAdminRateLimit = async (request, limitConfig) => {
-  const clientIp = getClientIp(request)
-  if (limitConfig.ip) {
-    const key = `admin-ip:${hashIdentifier(clientIp)}`
-    const result = await checkRateLimit(key, limitConfig.ip.max, limitConfig.ip.window)
-    if (result.limited) return buildRateLimitResponse(result)
-  }
-  if (limitConfig.admin) {
-    const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value
-    const key = `admin:${hashIdentifier(token || 'unknown')}`
-    const result = await checkRateLimit(key, limitConfig.admin.max, limitConfig.admin.window)
-    if (result.limited) return buildRateLimitResponse(result)
-  }
-  return null
-}
 
 const setOwnerSessionCookie = async (response, ownerOrEmail) => {
   response.cookies.set(OWNER_COOKIE_NAME, await createOwnerSessionToken(ownerOrEmail), getOwnerCookieOptions())
@@ -325,45 +167,6 @@ const getPhotographerLinkFromToken = async (token) => {
   return repository.getPhotographerLinkByTokenHash(tokenHash)
 }
 
-/**
- * Best-effort display-v1 generation for one Photo (STEP 7.15e).
- *
- * Shared by every call site that needs it — new-photo upload completion AND
- * moderation transitions back to VISIBLE — so there is exactly one
- * source-fetch/try-catch/safe-log implementation, not one per caller.
- *
- * MUST be called only after the Photo row has already committed: this
- * function creates a real public Blob object keyed by `photo.id`, so calling
- * it for a Photo that does not durably exist would be pointless at best and
- * orphan a display object at worst. A failure here is cache materialization
- * failing, not the Photo write failing — it must never be allowed to turn a
- * successful upload or moderation decision into an HTTP failure, so it is
- * always caught here and never rethrown.
- *
- * @param {{id: string, url: string}} photo
- * @param {{operation: string, sourceBuffer?: Buffer}} context   log label only — never
- *   logged verbatim with anything sensitive. `sourceBuffer`, when given (STEP
- *   7.15g — the buffer already fetched+validated during upload completion),
- *   is reused as-is instead of a second fetch; omitted on every other call
- *   site (moderation, idempotent retries), which still fetch normally.
- * @returns {Promise<{created: boolean}>} `created:false` on a cache HIT or
- *   on any failure — TASK-02: the two are no longer conflated in the
- *   database. A cache HIT (derivative already existed) and a successful
- *   fresh transform both record `displayDerivativeStatus: READY`; a
- *   thrown error records `FAILED`. A failure to record either status (the
- *   photo row vanishing between commit and this call, a transient DB
- *   error) is itself swallowed — this function's job is cache/status
- *   materialization, never a reason to fail the caller's HTTP response.
- */
-async function ensurePhotoDisplayDerivative(photo, { operation, sourceBuffer }) {
-  const prisma = await getPrismaClient()
-  // TASK-03 (Phase 1A): the READY/FAILED recording logic now lives in
-  // lib/server/photo-display-derivative-status.js, shared with the legacy
-  // backfill mechanism. Behavior here is unchanged — same signature, same
-  // fallback to getPhotoBuffer(photo.url) when sourceBuffer is omitted,
-  // same swallow-and-log contract.
-  return ensurePhotoDisplayDerivativeStatus({ prisma, photo, operation, sourceBuffer })
-}
 
 const listPrivateDeliveryAssets = async (request, slug) => {
   const ownerEmail = await requireOwner(request)
@@ -1231,324 +1034,18 @@ const listPhotographerAssets = async (request, token) => {
   return json({ assets })
 }
 
-const getAdminConfig = async () => {
-  const adminStatus = await getAdminAuthStatus()
-  return jsonPrivate(adminStatus)
-}
 
-const getAdminSession = async (request) => {
-  const adminStatus = await getAdminAuthStatus()
-  const authenticated = await getAdminAuthentication(request)
 
-  return jsonPrivate({
-    ...adminStatus,
-    authenticated,
-  })
-}
 
-const setupAdmin = async (request) => {
-  const originCheck = verifySameOriginRequest(request)
-  if (!originCheck.allowed) {
-    return jsonPrivate({ error: originCheck.message, code: originCheck.code }, 403)
-  }
 
-  const clientIp = getClientIp(request)
-  const ipLimit = await checkRateLimit(`admin-setup:ip:${clientIp}`, ADMIN_LIMITS.login.ip.max, ADMIN_LIMITS.login.ip.window)
-  if (ipLimit.backendError) {
-    return buildRateLimitBackendErrorResponse()
-  }
-  if (ipLimit.limited) {
-    const response = jsonPrivate({ error: 'Too many attempts. Please try again later.', code: 'rate_limited', retryAfter: ipLimit.retryAfter }, 429)
-    response.headers.set('Retry-After', String(ipLimit.retryAfter))
-    return response
-  }
 
-  const payload = adminPasswordSchema.parse(await request.json())
-  const adminStatus = await setupLocalAdminPassword(payload.password)
-  const response = jsonPrivate({
-    ...adminStatus,
-    authenticated: true,
-  }, 201)
 
-  return setAdminSessionCookie(response)
-}
 
-const loginAdmin = async (request) => {
-  const originCheck = verifySameOriginRequest(request)
-  if (!originCheck.allowed) {
-    return jsonPrivate({ error: originCheck.message, code: originCheck.code }, 403)
-  }
 
-  const clientIp = getClientIp(request)
-  const ipLimit = await checkRateLimit(`admin-login:ip:${clientIp}`, ADMIN_LIMITS.login.ip.max, ADMIN_LIMITS.login.ip.window)
-  if (ipLimit.backendError) {
-    return buildRateLimitBackendErrorResponse()
-  }
-  if (ipLimit.limited) {
-    const response = jsonPrivate({ error: 'Too many attempts. Please try again later.', code: 'rate_limited', retryAfter: ipLimit.retryAfter }, 429)
-    response.headers.set('Retry-After', String(ipLimit.retryAfter))
-    return response
-  }
 
-  const payload = adminPasswordSchema.parse(await request.json())
-  const isValid = await verifyAdminPassword(payload.password)
 
-  if (!isValid) {
-    return jsonPrivate({ error: 'Invalid admin password' }, 401)
-  }
 
-  const adminStatus = await getAdminAuthStatus()
-  const response = jsonPrivate({
-    ...adminStatus,
-    authenticated: true,
-  })
 
-  return setAdminSessionCookie(response)
-}
-
-const logoutAdmin = async (request) => {
-  const authError = await requireAdmin(request)
-  if (authError) return authError
-
-  const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value
-  const adminSession = token ? await verifyAdminSessionToken(token) : null
-  const subject = `admin:${adminSession?.id || adminSession?.email || 'session'}`
-  const csrf = requireCsrfProtection(request, subject)
-  if (!csrf.success) {
-    return jsonPrivate({ error: csrf.message, code: csrf.code }, csrf.status)
-  }
-
-  return clearAdminSessionCookie(jsonPrivate({ authenticated: false, loggedOut: true }))
-}
-
-const listAdminEvents = async (request) => {
-  const authError = await requireAdmin(request)
-
-  if (authError) {
-    return authError
-  }
-
-  // listEvents() is also the direct PUBLIC handler for GET /events, so it
-  // must stay on json(); strip the CORS headers back off here instead, now
-  // that admin auth has already been verified.
-  return stripPublicCorsHeaders(await listEvents())
-}
-
-const createAdminEvent = async (request) => {
-  const authError = await requireAdminWithCsrf(request)
-  if (authError) return authError
-
-  const rateLimitCheck = await checkAdminRateLimit(request, ADMIN_LIMITS.write)
-  if (rateLimitCheck) return rateLimitCheck
-
-  // createEvent() is also the direct PUBLIC handler for POST /events (guest
-  // room creation); see listAdminEvents above for why headers are stripped
-  // here rather than changing the shared handler.
-  return stripPublicCorsHeaders(await createEvent(request, { trustedCaller: true }))
-}
-
-const getAdminEvent = async (request, slug) => {
-  const authError = await requireAdmin(request)
-
-  if (authError) {
-    return authError
-  }
-
-  // getEvent() is also the direct PUBLIC handler for GET /events/:slug; see
-  // listAdminEvents above for why headers are stripped here rather than
-  // changing the shared handler.
-  return stripPublicCorsHeaders(await getEvent(slug, { includeHidden: true, includeOwnerFields: true }))
-}
-
-// Maps a PostHogQueryError category to a safe HTTP status. The upstream
-// response body is never forwarded to the caller — only this fixed,
-// pre-written message and status.
-const POSTHOG_ERROR_STATUS = {
-  [POSTHOG_ERROR.NOT_CONFIGURED]: 503,
-  [POSTHOG_ERROR.TIMEOUT]: 504,
-  [POSTHOG_ERROR.AUTH_FAILED]: 502,
-  [POSTHOG_ERROR.RATE_LIMITED]: 429,
-  [POSTHOG_ERROR.QUERY_FAILED]: 502,
-  [POSTHOG_ERROR.INVALID_RESPONSE]: 502,
-}
-
-const getAdminTrafficMetrics = async (request) => {
-  // Auth first, then validate input, then (only then) touch PostHog — an
-  // unauthenticated/invalid request must never trigger an upstream query.
-  const authError = await requireAdmin(request)
-  if (authError) return authError
-
-  const rateLimitCheck = await checkAdminRateLimit(request, ADMIN_LIMITS.read)
-  if (rateLimitCheck) return rateLimitCheck
-
-  const { searchParams } = new URL(request.url)
-  const rangeResult = adminMetricsRangeSchema.safeParse(searchParams.get('range') || '30d')
-  if (!rangeResult.success) {
-    return jsonPrivate({ error: formatZodError(rangeResult.error) }, 400)
-  }
-  const range = rangeResult.data
-
-  // 'all' is deferred for V1: there is no verified, trustworthy PostHog
-  // project-start boundary to bound the query by, and deriving one via a
-  // live MIN(timestamp) discovery query is left to a follow-up rather than
-  // risking an unbounded historical scan. See admin-analytics-posthog.js.
-  if (range === 'all') {
-    return jsonPrivate({
-      error: 'range_not_supported',
-      message: 'range=all is deferred for V1. Use range=7d, 30d, or 90d.',
-    }, 501)
-  }
-
-  try {
-    const metrics = await getTrafficMetrics(range)
-    return jsonPrivate({ range, source: 'posthog', ...metrics })
-  } catch (error) {
-    if (error instanceof PostHogQueryError) {
-      const status = POSTHOG_ERROR_STATUS[error.category] || 502
-      return jsonPrivate({ error: error.category, message: 'Analytics data is temporarily unavailable' }, status)
-    }
-    console.error('[admin/metrics/traffic] unexpected error:', error?.message)
-    return jsonPrivate({ error: 'POSTHOG_QUERY_FAILED', message: 'Analytics data is temporarily unavailable' }, 502)
-  }
-}
-
-const getAdminBusinessMetricsRoute = async (request) => {
-  // Auth first, then validate input, then (only then) touch Postgres/PostHog
-  // — mirrors getAdminTrafficMetrics above.
-  const authError = await requireAdmin(request)
-  if (authError) return authError
-
-  const rateLimitCheck = await checkAdminRateLimit(request, ADMIN_LIMITS.read)
-  if (rateLimitCheck) return rateLimitCheck
-
-  const { searchParams } = new URL(request.url)
-  const rangeResult = adminMetricsRangeSchema.safeParse(searchParams.get('range') || '30d')
-  if (!rangeResult.success) {
-    return jsonPrivate({ error: formatZodError(rangeResult.error) }, 400)
-  }
-  const range = rangeResult.data
-
-  // 'all' is deferred, matching admin/metrics/traffic — see that handler's
-  // comment for why.
-  if (range === 'all') {
-    return jsonPrivate({
-      error: 'range_not_supported',
-      message: 'range=all is deferred for V1. Use range=7d, 30d, or 90d.',
-    }, 501)
-  }
-
-  const prisma = await getPrismaClient()
-  if (!prisma) {
-    return jsonPrivate({ error: 'DATABASE_UNAVAILABLE', message: 'Business metrics are temporarily unavailable' }, 503)
-  }
-
-  try {
-    const metrics = await getAdminBusinessMetrics({ prisma, range })
-    return jsonPrivate(metrics)
-  } catch (error) {
-    console.error('[admin/metrics/business] unexpected error:', error?.message)
-    return jsonPrivate({ error: 'BUSINESS_METRICS_QUERY_FAILED', message: 'Business metrics are temporarily unavailable' }, 502)
-  }
-}
-
-const moderatePhoto = async (request, photoId) => {
-  const authError = await requireAdminWithCsrf(request)
-  if (authError) return authError
-
-  const rateLimitCheck = await checkAdminRateLimit(request, ADMIN_LIMITS.write)
-  if (rateLimitCheck) return rateLimitCheck
-
-  const payload = adminModerationSchema.parse(await request.json())
-  const repository = await getGalleryRepository()
-  const photo = await repository.setPhotoStatus(photoId, payload.action === 'approve' ? 'VISIBLE' : 'HIDDEN')
-
-  if (!photo) {
-    return jsonPrivate({ error: 'Photo not found' }, 404)
-  }
-
-  // Keyed off the RESULTING authoritative status, so both branches are safe
-  // to repeat on an idempotent re-moderation.
-  //
-  // HIDDEN: a photo deliberately withdrawn from public view must not keep
-  // its public derivatives reachable. Deleting them does not revert
-  // moderation if it fails.
-  //
-  // VISIBLE (STEP 7.15e): covers both HIDDEN→VISIBLE, where the previous
-  // HIDDEN transition already deleted display-v1 and it needs regenerating
-  // from the original source, and an idempotent VISIBLE→VISIBLE re-approve,
-  // where this is a safe no-op repair (ensure-mode HITs cost one Blob head).
-  // A generation failure never reverts the approval — see
-  // ensurePhotoDisplayDerivative.
-  if (photo.status === 'HIDDEN') {
-    await deletePhotoDerivatives(photo.id, { context: 'moderatePhoto' })
-  } else if (photo.status === 'VISIBLE') {
-    await ensurePhotoDisplayDerivative(photo, { operation: 'moderatePhoto' })
-  }
-
-  console.log(`[audit] Admin ${payload.action}d photo ${photoId} in event ${photo.eventId}`)
-  return jsonPrivate({ photo })
-}
-
-const deletePhoto = async (request, photoId) => {
-  const authError = await requireAdminWithCsrf(request)
-  if (authError) return authError
-
-  const rateLimitCheck = await checkAdminRateLimit(request, ADMIN_LIMITS.write)
-  if (rateLimitCheck) return rateLimitCheck
-
-  const repository = await getGalleryRepository()
-  const photo = await repository.getPhotoById(photoId)
-
-  if (!photo) {
-    return jsonPrivate({ error: 'Photo not found' }, 404)
-  }
-
-  // Resolve event slug for audit log
-  let eventSlug = ''
-  try {
-    const prisma = await getPrismaClient()
-    if (prisma) {
-      const event = await prisma.event.findUnique({ where: { id: photo.eventId }, select: { slug: true } })
-      eventSlug = event?.slug || ''
-    }
-  } catch {
-    eventSlug = ''
-  }
-
-  await repository.deletePhoto(photoId)
-
-  // Graceful storage cleanup — do not fail if blob deletion errors
-  try {
-    await deleteEventScopedStoredFile({ url: photo.url, eventSlug, kind: 'room-photo', deleteFile: deleteStoredFile })
-  } catch (storageError) {
-    console.error('[deletePhoto] Storage cleanup failed for photo:', photoId, serializeProviderError('blob', 'delete_photo', storageError))
-  }
-
-  // Public derivative caches (wm-v1 / display-v1) are keyed by photo id and
-  // are removed by nothing else. Best-effort by design: never throws, and a
-  // cache failure must not change the delete contract. Residue is reclaimed
-  // by the cleanup-photo-derivatives reconciliation cron.
-  await deletePhotoDerivatives(photo.id, { context: 'deletePhoto' })
-
-  // Audit log after successful deletion
-  try {
-    const prisma = await getPrismaClient()
-    if (prisma) {
-      await prisma.deletionLog.create({
-        data: {
-          photoId: photo.id,
-          eventSlug,
-          deletedBy: 'admin',
-          reason: null,
-        },
-      })
-    }
-  } catch (logError) {
-    console.error('[deletePhoto] Failed to write deletion log:', serializeProviderError('db', 'delete_photo_deletion_log', logError))
-  }
-
-  return jsonPrivate({ deleted: true, photo })
-}
 
 const getOwnerSession = async (request) => {
   const email = await getOwnerAuthentication(request)
@@ -2523,55 +2020,7 @@ async function handleRoute(request, { params }) {
       return routeRoot()
     }
 
-    if (segments[0] === 'admin') {
-      if (segments.length === 2 && segments[1] === 'config' && method === 'GET') {
-        return getAdminConfig()
-      }
-
-      if (segments.length === 2 && segments[1] === 'session' && method === 'GET') {
-        return getAdminSession(request)
-      }
-
-      if (segments.length === 2 && segments[1] === 'setup' && method === 'POST') {
-        return setupAdmin(request)
-      }
-
-      if (segments.length === 2 && segments[1] === 'login' && method === 'POST') {
-        return loginAdmin(request)
-      }
-
-      if (segments.length === 2 && segments[1] === 'logout' && method === 'POST') {
-        return logoutAdmin(request)
-      }
-
-      if (segments.length === 2 && segments[1] === 'events' && method === 'GET') {
-        return listAdminEvents(request)
-      }
-
-      if (segments.length === 2 && segments[1] === 'events' && method === 'POST') {
-        return createAdminEvent(request)
-      }
-
-      if (segments.length === 3 && segments[1] === 'events' && method === 'GET') {
-        return getAdminEvent(request, segments[2])
-      }
-
-      if (segments.length === 3 && segments[1] === 'photos' && method === 'PATCH') {
-        return moderatePhoto(request, segments[2])
-      }
-
-      if (segments.length === 3 && segments[1] === 'photos' && method === 'DELETE') {
-        return deletePhoto(request, segments[2])
-      }
-
-      if (segments.length === 3 && segments[1] === 'metrics' && segments[2] === 'traffic' && method === 'GET') {
-        return getAdminTrafficMetrics(request)
-      }
-
-      if (segments.length === 3 && segments[1] === 'metrics' && segments[2] === 'business' && method === 'GET') {
-        return getAdminBusinessMetricsRoute(request)
-      }
-    }
+    // /admin/* is served by app/api/admin/**/route.js (lib/server/admin-routes.js).
 
     if (segments[0] === 'owner') {
       if (segments.length === 2 && segments[1] === 'session' && method === 'GET') {
