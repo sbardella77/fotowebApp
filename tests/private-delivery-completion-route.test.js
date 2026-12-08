@@ -298,7 +298,7 @@ describe('11 — POST /owner/events/:slug/private-delivery/complete: entitlement
 
     const { deleteStoredFile } = await import('@/lib/server/storage')
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const request = await buildOwnerRequest({ sessionId: 'session-1' })
     const response = await POST(request, { params: { path: ['owner', 'events', SLUG, 'private-delivery', 'complete'] } })
     const body = await response.json()
@@ -340,7 +340,7 @@ describe('12 — POST /photographer-upload/:token/complete: entitlement revoked 
 
     const { deleteStoredFile } = await import('@/lib/server/storage')
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const request = buildPhotographerRequest({ sessionId: 'session-1' })
     const response = await POST(request, { params: { path: ['photographer-upload', photographerToken, 'complete'] } })
     const body = await response.json()
@@ -373,7 +373,7 @@ describe('13a — entitlement valid: normal completion is unaffected', () => {
 
     const { deleteStoredFile } = await import('@/lib/server/storage')
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const request = await buildOwnerRequest({ sessionId: 'session-1' })
     const response = await POST(request, { params: { path: ['owner', 'events', SLUG, 'private-delivery', 'complete'] } })
     const body = await response.json()
@@ -398,7 +398,7 @@ describe('13b — owner does not own the room', () => {
     const { checkPrivateDeliveryEntitlement } = await import('@/lib/server/entitlements')
     const { deleteStoredFile } = await import('@/lib/server/storage')
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const request = await buildOwnerRequest({ sessionId: 'session-1' })
     const response = await POST(request, { params: { path: ['owner', 'events', SLUG, 'private-delivery', 'complete'] } })
 
@@ -423,7 +423,7 @@ describe('13c — invalid photographer token', () => {
     const { checkPrivateDeliveryEntitlement } = await import('@/lib/server/entitlements')
     const { deleteStoredFile } = await import('@/lib/server/storage')
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const request = buildPhotographerRequest({ sessionId: 'session-1' })
     const response = await POST(request, { params: { path: ['photographer-upload', 'not-a-real-token', 'complete'] } })
     const body = await response.json()
@@ -455,7 +455,7 @@ describe('13d — session belongs to a different event', () => {
 
     const { deleteStoredFile } = await import('@/lib/server/storage')
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const request = await buildOwnerRequest({ sessionId: 'session-1' })
     const response = await POST(request, { params: { path: ['owner', 'events', SLUG, 'private-delivery', 'complete'] } })
     const body = await response.json()

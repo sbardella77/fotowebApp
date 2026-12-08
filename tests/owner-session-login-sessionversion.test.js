@@ -14,7 +14,7 @@ import { resolve } from 'path'
 // received a cookie that failed verification on the very next request.
 
 const routeSrc = readFileSync(
-  resolve(import.meta.dirname, '../app/api/[[...path]]/route.js'),
+  resolve(import.meta.dirname, '../lib/server/owner-routes.js'),
   'utf8',
 )
 

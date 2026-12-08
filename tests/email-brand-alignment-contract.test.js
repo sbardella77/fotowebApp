@@ -4,7 +4,7 @@ import { resolve } from 'path'
 import { buildEmail } from '../lib/server/email/email-layout'
 
 const ROOT = resolve(import.meta.dirname, '..')
-const ROUTE_PATH = 'app/api/[[...path]]/route.js'
+const ROUTE_PATH = 'lib/server/owner-routes.js'
 // saveEventByEmail and sendOwnerNotificationEmail (3 of the 5 buildEmail()
 // call sites originally inline in the catch-all) moved to
 // lib/server/event-routes.js as part of the /events route extraction — the

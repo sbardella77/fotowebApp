@@ -1,3 +1,4 @@
+import { readLegacyApiSource } from './helpers/legacy-api-source'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 // STEP 7.11b — fixes the live cross-category false-429/TTL-collision bug
@@ -160,7 +161,7 @@ describe('checkOwnerRateLimit call sites remain textually unchanged (no 4th scop
   it('all 15 call sites still pass only (request, ownerEmail, OWNER_WRITE_LIMITS.<category>)', async () => {
     const { readFileSync } = await import('fs')
     const { resolve } = await import('path')
-    const source = readFileSync(resolve(import.meta.dirname, '..', 'app/api/[[...path]]/route.js'), 'utf8')
+    const source = readLegacyApiSource()
     const matches = source.match(/checkOwnerRateLimit\(request, ownerEmail, OWNER_WRITE_LIMITS\.\w+\)/g) || []
     expect(matches.length).toBe(15)
   })
@@ -180,7 +181,7 @@ describe('Cross-category isolation — the live false-429 bug is fixed', () => {
     await setupPrisma()
     await mockRepository()
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const request = await buildOwnerRequest({ coverDataUrl: 'not-a-real-data-url' })
     const response = await POST(request, { params: { path: ['owner', 'events', SLUG, 'cover'] } })
 
@@ -199,7 +200,7 @@ describe('Cross-category isolation — the live false-429 bug is fixed', () => {
 
     await mockRepository()
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const request = await buildOwnerRequest({})
     const response = await POST(request, { params: { path: ['owner', 'events', SLUG, 'photographer-links'] } })
 
@@ -214,7 +215,7 @@ describe('Cross-category isolation — the live false-429 bug is fixed', () => {
     await setupPrisma()
     await mockRepository()
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
 
     await POST(await buildOwnerRequest({ coverDataUrl: 'x' }), { params: { path: ['owner', 'events', SLUG, 'cover'] } })
     await POST(await buildOwnerRequest({ eventSlug: SLUG, fileName: 'a.jpg', fileSize: 100, mimeType: 'image/jpeg', totalChunks: 1 }), { params: { path: ['owner', 'events', SLUG, 'private-delivery', 'init'] } })
@@ -244,7 +245,7 @@ describe('Intended within-category sharing is preserved', () => {
     await setupPrisma()
     await mockRepository()
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     await POST(
       await buildOwnerRequest({ eventSlug: SLUG, fileName: 'a.jpg', fileSize: 100, mimeType: 'image/jpeg', totalChunks: 1 }),
       { params: { path: ['owner', 'events', SLUG, 'private-delivery', 'init'] } },
@@ -265,7 +266,7 @@ describe('Intended within-category sharing is preserved', () => {
     await setupRedis({ eval: evalMock, ttl: ttlMock })
     await mockRepository()
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     await POST(await buildOwnerRequest({}), { params: { path: ['owner', 'events', SLUG, 'photographer-links'] } })
     await POST(await buildOwnerRequest({}, { method: 'DELETE' }), { params: { path: ['owner', 'events', SLUG, 'photographer-links', 'link-1'] } })
 
@@ -285,7 +286,7 @@ describe('Different owners get independent keys within the same category', () =>
     await setupPrisma([OWNER_EMAIL, OWNER_EMAIL_B])
     await mockRepository()
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const responseA = await POST(await buildOwnerRequest({ coverDataUrl: 'x' }, { email: OWNER_EMAIL }), { params: { path: ['owner', 'events', SLUG, 'cover'] } })
     const responseB = await POST(await buildOwnerRequest({ coverDataUrl: 'x' }, { email: OWNER_EMAIL_B }), { params: { path: ['owner', 'events', SLUG, 'cover'] } })
     expect(responseA.status).not.toBe(401)
@@ -309,7 +310,7 @@ describe('coverUpload IP branch is also category-scoped', () => {
 
     const request = await buildOwnerRequest({ coverDataUrl: 'x' }, { ip: '203.0.113.99' })
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     await POST(request, { params: { path: ['owner', 'events', SLUG, 'cover'] } })
 
     const { hashIdentifier } = await import('@/lib/server/rate-limiter')
@@ -327,7 +328,7 @@ describe('Redis outage: fail-open-with-memory preserved, same scoped key used fo
     await setupRedis({ eval: evalMock, ttl: vi.fn() })
     await mockRepository()
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const response = await POST(await buildOwnerRequest({ coverDataUrl: 'x' }), { params: { path: ['owner', 'events', SLUG, 'cover'] } })
 
     expect(evalMock).toHaveBeenCalled()
@@ -339,7 +340,7 @@ describe('Redis outage: fail-open-with-memory preserved, same scoped key used fo
     await setupRedis({ eval: evalMock, ttl: vi.fn() })
     await mockRepository()
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     // coverUpload.owner.max = 10 — drive the memory fallback bucket to its limit.
     let last
     for (let i = 0; i < 11; i++) {
@@ -363,7 +364,7 @@ describe('429 contract is byte-identical to before this STEP', () => {
     counts.set(`owner:cover-upload:${hashIdentifier(OWNER_EMAIL)}`, 10)
     await mockRepository()
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const response = await POST(await buildOwnerRequest({ coverDataUrl: 'x' }), { params: { path: ['owner', 'events', SLUG, 'cover'] } })
     const body = await response.json()
 
@@ -382,7 +383,7 @@ describe('Auth/CSRF ordering unchanged — still enforced before rate limiting',
     const { evalMock, ttlMock } = installHealthyRedisMock()
     await setupRedis({ eval: evalMock, ttl: ttlMock })
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const request = {
       method: 'POST',
       headers: { get: (name) => (name === 'origin' ? ALLOWED_ORIGIN : null) },
@@ -403,7 +404,7 @@ describe('Auth/CSRF ordering unchanged — still enforced before rate limiting',
     const { createOwnerSessionToken, OWNER_COOKIE_NAME } = await import('@/lib/server/owner-auth')
     const cookieValue = await createOwnerSessionToken({ email: OWNER_EMAIL, sessionVersion: 0 })
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const request = {
       method: 'POST',
       headers: { get: (name) => (name === 'origin' ? ALLOWED_ORIGIN : null) },

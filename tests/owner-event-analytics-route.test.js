@@ -31,7 +31,7 @@ vi.mock('@/lib/server/owner-auth', () => ({
   verifyOwnerSessionToken,
 }))
 
-import { GET } from '@/app/api/[[...path]]/route'
+import { GET } from './helpers/next-api-router'
 
 const OWNER_EMAIL = 'owner@example.com'
 const SLUG = 'wedding-2026'

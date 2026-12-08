@@ -11,7 +11,7 @@ import { resolve } from 'path'
 // finding this cleanup resolves.
 
 const ROOT = resolve(import.meta.dirname, '..')
-const ROUTE_SOURCE = readFileSync(resolve(ROOT, 'app/api/[[...path]]/route.js'), 'utf8')
+const ROUTE_SOURCE = readFileSync(resolve(ROOT, 'lib/server/owner-routes.js'), 'utf8')
 
 function extractFunctionBody(source, startMarker) {
   const startIdx = source.indexOf(startMarker)
@@ -162,7 +162,7 @@ describe('10 — owner rate limit exceeded: 429 contract identical to pre-STEP-7
     const { getGalleryRepository } = await import('@/lib/server/gallery-repository')
     getGalleryRepository.mockResolvedValue({ getEventBySlugAndOwner: vi.fn().mockResolvedValue(makeEvent()) })
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const request = await buildOwnerRequest({ eventSlug: SLUG, fileName: 'a.jpg', fileSize: 100, mimeType: 'image/jpeg', totalChunks: 1 })
     const response = await POST(request, { params: { path: ['owner', 'events', SLUG, 'private-delivery', 'init'] } })
     const body = await response.json()
@@ -181,7 +181,7 @@ describe('10 — owner rate limit exceeded: 429 contract identical to pre-STEP-7
     const { getGalleryRepository } = await import('@/lib/server/gallery-repository')
     getGalleryRepository.mockResolvedValue({ getEventBySlugAndOwner: vi.fn().mockResolvedValue(makeEvent()) })
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const request = await buildOwnerRequest({ sessionId: 'session-1' })
     const response = await POST(request, { params: { path: ['owner', 'events', SLUG, 'private-delivery', 'complete'] } })
     const body = await response.json()
@@ -208,7 +208,7 @@ describe('11 — under limit: normal flow is reached and the legacy per-IP limit
     const { createServerBoundBlobUploadInit } = await import('@/lib/server/blob-upload-init')
     createServerBoundBlobUploadInit.mockResolvedValue({ sessionId: 'session-1', pathname: 'private-delivery/x.jpg' })
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const request = await buildOwnerRequest({ eventSlug: SLUG, fileName: 'a.jpg', fileSize: 100, mimeType: 'image/jpeg', totalChunks: 1 })
     const response = await POST(request, { params: { path: ['owner', 'events', SLUG, 'private-delivery', 'init'] } })
     const body = await response.json()
@@ -314,7 +314,7 @@ describe('11 — under limit: normal flow is reached and the legacy per-IP limit
     const { checkPrivateDeliveryEntitlement } = await import('@/lib/server/entitlements')
     checkPrivateDeliveryEntitlement.mockResolvedValue({ allowed: true, upgradePath: null })
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const request = await buildOwnerRequest({ sessionId: 'session-1' })
     const response = await POST(request, { params: { path: ['owner', 'events', SLUG, 'private-delivery', 'complete'] } })
     const body = await response.json()
@@ -342,7 +342,7 @@ describe('12 — Redis backend failure: checkOwnerRateLimit semantics unchanged 
     const { createServerBoundBlobUploadInit } = await import('@/lib/server/blob-upload-init')
     createServerBoundBlobUploadInit.mockResolvedValue({ sessionId: 'session-1' })
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const request = await buildOwnerRequest({ eventSlug: SLUG, fileName: 'a.jpg', fileSize: 100, mimeType: 'image/jpeg', totalChunks: 1 })
     const response = await POST(request, { params: { path: ['owner', 'events', SLUG, 'private-delivery', 'init'] } })
 
@@ -359,7 +359,7 @@ describe('12 — Redis backend failure: checkOwnerRateLimit semantics unchanged 
     const { getGalleryRepository } = await import('@/lib/server/gallery-repository')
     getGalleryRepository.mockResolvedValue({ getEventBySlugAndOwner: vi.fn().mockResolvedValue(makeEvent()) })
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const request = await buildOwnerRequest({ eventSlug: SLUG, fileName: 'a.jpg', fileSize: 100, mimeType: 'image/jpeg', totalChunks: 1 })
     const response = await POST(request, { params: { path: ['owner', 'events', SLUG, 'private-delivery', 'init'] } })
     const body = await response.json()
@@ -376,7 +376,7 @@ describe('13 — auth/CSRF regression: unchanged, still enforced before rate lim
   it('missing owner session → 401, checkRateLimit never called', async () => {
     const { checkRateLimit } = await import('@/lib/server/rate-limiter')
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const request = {
       method: 'POST',
       headers: { get: (name) => (name === 'origin' ? ALLOWED_ORIGIN : null) },
@@ -397,7 +397,7 @@ describe('13 — auth/CSRF regression: unchanged, still enforced before rate lim
     const { getPrismaClient } = await import('@/lib/server/prisma-client')
     getPrismaClient.mockResolvedValue(makeFakePrisma())
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const request = {
       method: 'POST',
       headers: { get: (name) => (name === 'origin' ? ALLOWED_ORIGIN : null) },

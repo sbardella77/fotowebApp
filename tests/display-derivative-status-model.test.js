@@ -22,7 +22,7 @@ const MIGRATION_SRC = readFileSync(
   resolve(import.meta.dirname, '..', 'prisma/migrations/20260910120000_add_photo_display_derivative_status/migration.sql'),
   'utf8',
 )
-const ROUTE_SRC = readFileSync(resolve(import.meta.dirname, '..', 'app/api/[[...path]]/route.js'), 'utf8')
+const ROUTE_SRC = readFileSync(resolve(import.meta.dirname, '..', 'lib/server/owner-routes.js'), 'utf8')
 const BLOB_COMPLETION_SRC = readFileSync(resolve(import.meta.dirname, '..', 'lib/server/blob-upload-completion.js'), 'utf8')
 const REPOSITORY_SRC = readFileSync(resolve(import.meta.dirname, '..', 'lib/server/prisma-gallery-repository.js'), 'utf8')
 // TASK-03 (Phase 1A): the READY/FAILED-recording try/catch itself was

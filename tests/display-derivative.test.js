@@ -686,7 +686,15 @@ describe('dormancy — STEP 7.15e narrows this to "no browser/public-response wi
     expect(route.src).not.toMatch(/ensureDisplayDerivative\s*\(/)
     // The wrapper moved to lib/server/ensure-photo-display.js (shared with the
     // extracted admin routes); the route must import it, and it must delegate.
-    expect(route.src).toMatch(/from '@\/lib\/server\/ensure-photo-display'/)
+    // Its callers (admin + owner moderation) moved out of the catch-all; they
+    // must import the shared wrapper rather than any primitive.
+    const { readFileSync: readMod } = await import('node:fs')
+    const { resolve: resolveMod } = await import('node:path')
+    for (const mod of ['lib/server/owner-routes.js', 'lib/server/admin-routes.js']) {
+      const modSrc = readMod(resolveMod(import.meta.dirname, '..', mod), 'utf8')
+      expect(modSrc).toMatch(/from '@\/lib\/server\/ensure-photo-display'/)
+      expect(modSrc).not.toMatch(/getDisplayDerivative\s*\(|transformDisplayImage\s*\(|ensureDisplayDerivative\s*\(/)
+    }
     const { readFileSync: readSrc } = await import('node:fs')
     const { resolve: resolvePath } = await import('node:path')
     const wrapper = readSrc(resolvePath(import.meta.dirname, '..', 'lib/server/ensure-photo-display.js'), 'utf8')

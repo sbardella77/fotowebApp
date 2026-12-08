@@ -41,7 +41,7 @@ describe('hot paths use the lite lookup (source contract)', () => {
     ['lib/server/video-uploads.js', 'getEventBySlug(payload.eventSlug, { lite: true })'],
     ['app/api/uploads/init/route.js', 'getEventBySlug(payload.eventSlug, { lite: true })'],
     ['app/event/[slug]/page.js', 'getEventBySlug(slug, { lite: true })'],
-    ['app/api/[[...path]]/route.js', 'getEventBySlug(event.slug, { lite: true })'],
+    ['lib/server/owner-routes.js', 'getEventBySlug(event.slug, { lite: true })'],
     ['lib/server/event-routes.js', "options.includeHidden ? options : { ...options, lite: true }"],
   ])('%s', (file, needle) => {
     expect(read(file)).toContain(needle)

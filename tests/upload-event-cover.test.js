@@ -100,7 +100,7 @@ async function callUploadCover(event, body = { coverDataUrl: COVER_DATA_URL }) {
   const getEventBySlugAndOwner = vi.fn().mockResolvedValue(event)
   getGalleryRepository.mockResolvedValue({ getEventBySlugAndOwner, updateEvent })
 
-  const { POST } = await import('@/app/api/[[...path]]/route')
+  const { POST } = await import('./helpers/next-api-router')
   const request = await buildOwnerRequest({ body })
   const response = await POST(request, { params: { path: ['owner', 'events', SLUG, 'cover'] } })
   return { response, updateEvent, getEventBySlugAndOwner }
@@ -117,7 +117,7 @@ describe('A — put() succeeds, updateEvent() fails', () => {
     getGalleryRepository.mockResolvedValue({ getEventBySlugAndOwner, updateEvent })
 
     const { deleteStoredFile } = await import('@/lib/server/storage')
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const request = await buildOwnerRequest({ body: { coverDataUrl: COVER_DATA_URL } })
     const response = await POST(request, { params: { path: ['owner', 'events', SLUG, 'cover'] } })
     const body = await response.json()
@@ -160,7 +160,7 @@ describe('C — updateEvent fails and the compensating cleanup also fails', () =
 
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const request = await buildOwnerRequest({ body: { coverDataUrl: COVER_DATA_URL } })
     const response = await POST(request, { params: { path: ['owner', 'events', SLUG, 'cover'] } })
     const body = await response.json()
@@ -188,7 +188,7 @@ describe('D — put() fails', () => {
     getGalleryRepository.mockResolvedValue({ getEventBySlugAndOwner, updateEvent })
 
     const { deleteStoredFile } = await import('@/lib/server/storage')
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const request = await buildOwnerRequest({ body: { coverDataUrl: COVER_DATA_URL } })
     const response = await POST(request, { params: { path: ['owner', 'events', SLUG, 'cover'] } })
 
@@ -219,7 +219,7 @@ describe('F — event with an existing cover, updateEvent fails', () => {
     getGalleryRepository.mockResolvedValue({ getEventBySlugAndOwner, updateEvent })
 
     const { deleteStoredFile } = await import('@/lib/server/storage')
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const request = await buildOwnerRequest({ body: { coverDataUrl: COVER_DATA_URL } })
     await POST(request, { params: { path: ['owner', 'events', SLUG, 'cover'] } })
 

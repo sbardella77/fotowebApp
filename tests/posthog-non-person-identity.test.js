@@ -1,3 +1,4 @@
+import { readLegacyApiSource } from './helpers/legacy-api-source'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { readFileSync } from 'fs'
 import { resolve } from 'path'
@@ -15,7 +16,7 @@ import { resolve } from 'path'
 // distinctId/personProfile contract checked below applies to this code
 // wherever it now lives, not to one specific file.
 const ROUTE = [
-  readFileSync(resolve(import.meta.dirname, '..', 'app/api/[[...path]]/route.js'), 'utf8'),
+  readLegacyApiSource(),
   readFileSync(resolve(import.meta.dirname, '..', 'app/api/uploads/init/route.js'), 'utf8'),
   readFileSync(resolve(import.meta.dirname, '..', 'app/api/uploads/blob/route.js'), 'utf8'),
   readFileSync(resolve(import.meta.dirname, '..', 'app/api/uploads/chunk/route.js'), 'utf8'),

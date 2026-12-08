@@ -81,7 +81,7 @@ describe('POST /api/owner/session — management-token branch owner resolution',
       },
     })
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const response = await POST(
       makeRequest({ email: OWNER_EMAIL, token: managementToken }),
       { params: { path: ['owner', 'session'] } },
@@ -111,7 +111,7 @@ describe('POST /api/owner/session — management-token branch owner resolution',
     const { resolveCanonicalOwner } = await import('@/lib/server/owner-resolution')
     resolveCanonicalOwner.mockResolvedValue(null)
 
-    const { POST } = await import('@/app/api/[[...path]]/route')
+    const { POST } = await import('./helpers/next-api-router')
     const response = await POST(
       makeRequest({ email: OWNER_EMAIL, token: managementToken }),
       { params: { path: ['owner', 'session'] } },

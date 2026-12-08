@@ -1,3 +1,4 @@
+import { readLegacyApiSource } from './helpers/legacy-api-source'
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'fs'
 import { resolve } from 'path'
@@ -15,7 +16,7 @@ import { resolve } from 'path'
 // contract checked below applies to this code wherever it now lives, not to
 // one specific file.
 const ROUTE = [
-  readFileSync(resolve(import.meta.dirname, '..', 'app/api/[[...path]]/route.js'), 'utf8'),
+  readLegacyApiSource(),
   readFileSync(resolve(import.meta.dirname, '..', 'app/api/uploads/init/route.js'), 'utf8'),
   readFileSync(resolve(import.meta.dirname, '..', 'app/api/uploads/blob/route.js'), 'utf8'),
   readFileSync(resolve(import.meta.dirname, '..', 'app/api/uploads/chunk/route.js'), 'utf8'),
@@ -44,7 +45,7 @@ function assertNoEmailDistinctId(source, label) {
   }
 }
 
-describe('owner auth (app/api/[[...path]]/route.js) — no email-derived distinct_id', () => {
+describe('owner auth (lib/server/owner-routes.js) — no email-derived distinct_id', () => {
   it('imports getOwnerAnalyticsId from the shared identity module', () => {
     expect(ROUTE).toContain("import { getOwnerAnalyticsId } from '@/lib/analytics/identity'")
   })
