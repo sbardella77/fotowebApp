@@ -1,3 +1,4 @@
+import { I18nNamespaces } from '@/components/i18n-namespaces'
 import { WeddingLandingPage } from '@/components/wedding-landing-page'
 import { notFound } from 'next/navigation'
 import { LOCALES } from '@/lib/i18n/config'
@@ -46,9 +47,9 @@ export default async function WeddingPhotoSharing(props) {
     questions: collectFaqPairs(t.wedding, 'faq', 8),
   })
   return (
-    <>
+    <I18nNamespaces locale={locale} names={['landing', 'wedding']}>
       <JsonLd data={graph} />
       <WeddingLandingPage locale={locale} />
-    </>
+    </I18nNamespaces>
   )
 }

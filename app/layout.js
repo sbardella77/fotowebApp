@@ -10,7 +10,7 @@ import { I18nProvider } from '@/components/i18n-provider'
 import { LocaleHtmlAttributes } from '@/components/locale-html-attributes'
 import { LOCALES, DEFAULT_LOCALE, LOCALE_COOKIE_NAME } from '@/lib/i18n/config'
 import { currencyForHeaders } from '@/lib/server/request-currency'
-import { getPricedDictionary } from '@/lib/i18n/priced-dictionary'
+import { getDictionarySubset } from '@/lib/i18n/dictionary-subset'
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ['latin'],
@@ -63,6 +63,10 @@ export const viewport = {
   themeColor: '#F8F6F1',
 }
 
+// Namespaces used by client components rendered by the root layout itself
+// (cookie banner). Each area adds its own via <I18nNamespaces>.
+const ROOT_NAMESPACES = ['consent']
+
 async function App({ children }) {
   const cookieLocale = (await cookies()).get(LOCALE_COOKIE_NAME)?.value
   const locale = LOCALES.includes(cookieLocale) ? cookieLocale : DEFAULT_LOCALE
@@ -78,7 +82,7 @@ async function App({ children }) {
       <body
         className={`${spaceGrotesk.variable} ${inter.variable} ${jetbrainsMono.variable} min-h-screen bg-background font-sans text-foreground antialiased`}
       >
-        <I18nProvider initialLocale={locale} currency={currency} dictionary={getPricedDictionary(locale, currency)}>
+        <I18nProvider initialLocale={locale} currency={currency} dictionary={getDictionarySubset(locale, currency, ROOT_NAMESPACES)}>
           <LocaleHtmlAttributes />
           <AnalyticsProvider>
             {children}

@@ -1,3 +1,4 @@
+import { I18nNamespaces } from '@/components/i18n-namespaces'
 import { TermsPage } from '@/components/terms-page'
 import { notFound } from 'next/navigation'
 import { LOCALES } from '@/lib/i18n/config'
@@ -41,9 +42,9 @@ export default async function Terms(props) {
     description: t.meta.termsDescription,
   })
   return (
-    <>
+    <I18nNamespaces locale={locale} names={['legal']}>
       <JsonLd data={graph} />
       <TermsPage locale={locale} page="terms" />
-    </>
+    </I18nNamespaces>
   )
 }

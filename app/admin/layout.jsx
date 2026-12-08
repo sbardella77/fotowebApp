@@ -1,3 +1,4 @@
+import { I18nNamespaces } from '@/components/i18n-namespaces'
 export const metadata = {
   robots: {
     index: false,
@@ -6,5 +7,5 @@ export const metadata = {
 }
 
 export default function AdminLayout({ children }) {
-  return children
+  return <I18nNamespaces names={['room']}>{children}</I18nNamespaces>
 }

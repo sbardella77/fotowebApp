@@ -1,3 +1,4 @@
+import { I18nNamespaces } from '@/components/i18n-namespaces'
 import { PricingPage } from '@/components/pricing-page'
 import { notFound } from 'next/navigation'
 import { LOCALES } from '@/lib/i18n/config'
@@ -55,9 +56,9 @@ export default async function Pricing(props) {
     includeApp: true,
   })
   return (
-    <>
+    <I18nNamespaces locale={locale} names={['common', 'landing', 'meta', 'pricing']}>
       <JsonLd data={graph} />
       <PricingPage locale={locale} fromDashboard={fromDashboard} highlightPlan={highlightPlan} eventSlug={eventSlug} billingInterval={billingInterval} />
-    </>
+    </I18nNamespaces>
   )
 }

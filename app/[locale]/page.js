@@ -1,3 +1,4 @@
+import { I18nNamespaces } from '@/components/i18n-namespaces'
 import { notFound } from 'next/navigation'
 import { LOCALES } from '@/lib/i18n/config'
 import { getDictionary } from '@/lib/i18n/utils'
@@ -42,9 +43,9 @@ export default async function HomePage(props) {
     includeApp: true,
   })
   return (
-    <>
+    <I18nNamespaces locale={locale} names={['common', 'landing']}>
       <JsonLd data={graph} />
       <HomePageClient locale={locale} />
-    </>
+    </I18nNamespaces>
   )
 }

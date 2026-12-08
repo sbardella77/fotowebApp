@@ -13,7 +13,9 @@ describe('i18n dictionaries stay out of the client bundle', () => {
     expect(provider).not.toMatch(/from ['"]@\/lib\/i18n\/(dictionaries|priced-dictionary|utils)['"]/)
   })
 
-  it.each(['app/layout.js', 'app/[locale]/layout.js'])('%s passes the server-built dictionary to the provider', (file) => {
-    expect(read(file)).toMatch(/dictionary=\{getPricedDictionary\(locale, currency\)\}/)
+  it.each(['app/layout.js', 'app/[locale]/layout.js'])('%s passes a server-built dictionary subset to the provider', (file) => {
+    // Since the namespace split, layouts send only a subset (see
+    // tests/i18n-namespace-coverage.test.js for the completeness check).
+    expect(read(file)).toMatch(/dictionary=\{getDictionarySubset\(locale, currency, [A-Z_]+\)\}/)
   })
 })
