@@ -1,3 +1,4 @@
+import { readStripeWebhookSource } from './helpers/legacy-api-source'
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'fs'
 import { resolve } from 'path'
@@ -5,7 +6,7 @@ import { Prisma } from '@prisma/client'
 import { classifyAutoCreateFailure } from '@/lib/server/extra-free-event-fulfillment'
 
 const ROOT = resolve(import.meta.dirname, '..')
-const read = (relPath) => readFileSync(resolve(ROOT, relPath), 'utf8')
+const read = (relPath) => (relPath === 'app/api/stripe/webhook/route.js' ? readStripeWebhookSource() : readFileSync(resolve(ROOT, relPath), 'utf8'))
 
 const BILLING_FILES = [
   'app/api/stripe/webhook/route.js',

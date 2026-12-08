@@ -17,3 +17,18 @@ export function readLegacyApiSource() {
   const root = resolve(import.meta.dirname, '..', '..')
   return LEGACY_API_FILES.map((f) => readFileSync(resolve(root, f), 'utf8')).join('\n')
 }
+
+// app/api/stripe/webhook/route.js was split by event type into
+// lib/server/stripe-webhook/* (code moved verbatim).
+export const STRIPE_WEBHOOK_FILES = [
+  'app/api/stripe/webhook/route.js',
+  'lib/server/stripe-webhook/shared.js',
+  'lib/server/stripe-webhook/checkout.js',
+  'lib/server/stripe-webhook/subscription.js',
+  'lib/server/stripe-webhook/invoice.js',
+]
+
+export function readStripeWebhookSource() {
+  const root = resolve(import.meta.dirname, '..', '..')
+  return STRIPE_WEBHOOK_FILES.map((f) => readFileSync(resolve(root, f), 'utf8')).join('\n')
+}

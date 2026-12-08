@@ -116,7 +116,7 @@ describe('client/server convergence — single implementation, no duplicates', (
   ]
   const SERVER_FILES = [
     'lib/server/owner-routes.js',
-    'app/api/stripe/webhook/route.js',
+    'lib/server/stripe-webhook/checkout.js',
     'app/api/stripe/checkout-session/route.js',
     'app/api/stripe/unlock-download/route.js',
     'lib/server/extra-free-event-fulfillment.js',
