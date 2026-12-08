@@ -8,6 +8,7 @@ import { resolve } from 'path'
 export const LEGACY_API_FILES = [
   'app/api/[[...path]]/route.js',
   'lib/server/owner-routes.js',
+  'lib/server/photographer-upload-routes.js',
   'lib/server/admin-routes.js',
   'lib/server/ensure-photo-display.js',
 ]
