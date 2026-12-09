@@ -15,7 +15,7 @@ export const JSONLD_PAGES = [
   {
     path: '/pricing',
     getNameDescription: (t) => [t.pricing.title + ' — SnapRooms', t.pricing.description],
-    faq: { namespaceKey: 'pricing', prefix: 'pricingFaq', count: 9 },
+    faq: { namespaceKey: 'pricing', prefix: 'pricingFaq', count: 11 },
   },
   {
     path: '/wedding-photo-sharing',

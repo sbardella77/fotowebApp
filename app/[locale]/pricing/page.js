@@ -52,7 +52,7 @@ export default async function Pricing(props) {
     path: '/pricing',
     name: t.pricing.title + ' — SnapRooms',
     description: t.pricing.description,
-    questions: collectFaqPairs(t.pricing, 'pricingFaq', 9),
+    questions: collectFaqPairs(t.pricing, 'pricingFaq', 11),
     includeApp: true,
   })
   return (
