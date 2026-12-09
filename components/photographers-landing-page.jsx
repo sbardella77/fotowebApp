@@ -145,8 +145,7 @@ export function PhotographersLandingPage({ locale }) {
             <div className="reveal relative min-w-0 flex justify-center" style={{ transitionDelay: '100ms' }}>
               <div className="absolute -inset-8 rounded-full bg-primary/10 blur-3xl" aria-hidden="true" />
               <PhoneMockup
-                eventName="Client: Sarah & Mike"
-                url="snaprooms.app/event/client-sarah-mike"
+                variant="photographer"
                 photos={PHOTOGRAPHER_PHOTOS}
               />
             </div>

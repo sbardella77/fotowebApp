@@ -1,7 +1,8 @@
 'use client'
 
 import Image from 'next/image'
-import { QrCode, Heart, Users, Share2, ImagePlus } from 'lucide-react'
+import { Heart, Users, Share2, ImagePlus } from 'lucide-react'
+import { useTranslations } from '@/components/i18n-provider'
 
 const DEFAULT_PHOTOS = [
   { src: '/marketing-placeholder/wedding-toast-thumb.jpg', alt: '', heart: true },
@@ -12,7 +13,33 @@ const DEFAULT_PHOTOS = [
   { src: '/marketing-placeholder/wedding-couple-thumb.jpg', alt: '', heart: true },
 ]
 
-export function PhoneMockup({ eventName = "Sarah & Mike's Wedding", url = 'snaprooms.app/event/sarah-mike', photos = DEFAULT_PHOTOS }) {
+const EVENT_NAME_KEYS = {
+  wedding: 'mockupEventWedding',
+  photographer: 'mockupEventPhotographer',
+  party: 'mockupEventParty',
+  corporate: 'mockupEventCorporate',
+  planner: 'mockupEventPlanner',
+  birthday: 'mockupEventBirthday',
+}
+
+/** "Giulia & Luca" -> "giulia-luca", "Cliente: Léa" -> "cliente-lea". */
+export function mockupSlug(name) {
+  return String(name || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+}
+
+/**
+ * Illustrative phone showing a guest room. Every visible string comes from
+ * the `landing` namespace, so the Italian page shows an Italian mockup.
+ */
+export function PhoneMockup({ variant = 'wedding', photos = DEFAULT_PHOTOS }) {
+  const t = useTranslations('landing')
+  const eventName = t[EVENT_NAME_KEYS[variant] || EVENT_NAME_KEYS.wedding]
+  const url = `snaprooms.app/event/${mockupSlug(eventName)}`
   return (
     <div className="relative mx-auto w-full max-w-[280px]">
       {/* Glow behind */}
@@ -93,7 +120,7 @@ export function PhoneMockup({ eventName = "Sarah & Mike's Wedding", url = 'snapr
                 <rect x="64" y="80" width="8" height="8" rx="2" fill="currentColor"/>
                 <rect x="80" y="80" width="8" height="8" rx="2" fill="currentColor"/>
               </svg>
-              <p className="font-mono text-[9px] uppercase tracking-wider text-muted-foreground">Scan to upload</p>
+              <p className="font-mono text-[9px] uppercase tracking-wider text-muted-foreground">{t.mockupScanToUpload}</p>
             </div>
           </div>
         </div>
@@ -103,13 +130,13 @@ export function PhoneMockup({ eventName = "Sarah & Mike's Wedding", url = 'snapr
       <div className="absolute -right-2 top-1/4 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium shadow-elevated animate-fade-in">
         <span className="flex items-center gap-1.5">
           <ImagePlus className="h-3 w-3 text-accent-dark" aria-hidden="true" />
-          <span className="font-mono text-[10px] text-foreground">Instant upload</span>
+          <span className="font-mono text-[10px] text-foreground">{t.mockupInstantUpload}</span>
         </span>
       </div>
       <div className="absolute -left-2 bottom-1/3 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium shadow-elevated">
         <span className="flex items-center gap-1.5">
           <Users className="h-3 w-3 text-accent-dark" aria-hidden="true" />
-          <span className="font-mono text-[10px] text-foreground">47 photos</span>
+          <span className="font-mono text-[10px] text-foreground">{t.mockupPhotoCount}</span>
         </span>
       </div>
     </div>

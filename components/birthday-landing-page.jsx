@@ -148,8 +148,7 @@ export function BirthdayLandingPage() {
               <div className="relative w-full max-w-[320px] xl:origin-right xl:scale-110 2xl:scale-125">
                 <div className="absolute -inset-8 rounded-full bg-primary/10 blur-3xl" aria-hidden="true" />
                 <PhoneMockup
-                  eventName="Alex's Birthday"
-                  url="snaprooms.app/event/alex-birthday"
+                  variant="birthday"
                   photos={BIRTHDAY_PHOTOS}
                 />
               </div>

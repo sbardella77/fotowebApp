@@ -153,8 +153,7 @@ export function CorporateLandingPage() {
               <div className="relative w-full max-w-[320px] xl:origin-right xl:scale-110 2xl:scale-125">
                 <div className="absolute -inset-8 rounded-full bg-primary/10 blur-3xl" aria-hidden="true" />
                 <PhoneMockup
-                  eventName="Company Summit 2026"
-                  url="snaprooms.app/event/summit-2026"
+                  variant="corporate"
                   photos={CORPORATE_PHOTOS}
                 />
               </div>
