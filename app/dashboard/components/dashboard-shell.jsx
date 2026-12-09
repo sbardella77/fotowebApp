@@ -35,12 +35,12 @@ export function DashboardShell({
   return (
     <div className="flex min-h-screen bg-background">
       {/* Desktop sidebar */}
-      <aside className="hidden md:flex w-64 flex-col border-r border-border bg-surface sticky top-0 h-screen">
+      {sidebar && <aside className="hidden md:flex w-64 flex-col border-r border-border bg-surface sticky top-0 h-screen">
         {sidebar}
-      </aside>
+      </aside>}
 
       {/* Mobile sidebar overlay */}
-      {mobileSidebarOpen && (
+      {sidebar && mobileSidebarOpen && (
         <>
           <div
             className="fixed inset-0 z-40 bg-black/40 md:hidden"
@@ -57,13 +57,13 @@ export function DashboardShell({
         {/* Top bar with mobile toggle */}
         <div className="sticky top-0 z-30 border-b border-border bg-surface/90 backdrop-blur-xl">
           <div className="flex h-16 items-center gap-3 px-4 sm:px-6">
-            <button
+            {sidebar && <button
               type="button"
               onClick={() => setMobileSidebarOpen(true)}
               className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-secondary text-muted-foreground hover:text-foreground md:hidden"
             >
               <Menu className="h-5 w-5" />
-            </button>
+            </button>}
             <div className="min-w-0 flex-1">{topBar}</div>
           </div>
         </div>

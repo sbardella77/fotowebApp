@@ -1401,8 +1401,10 @@ export default function DashboardPage() {
       }}
       onLogout={logout}
       t={t}
+      // Signed out: no sidebar (no "Owner", logout or upsell next to the
+      // sign-in form) and no plan pill.
       sidebar={
-        <DashboardSidebar
+        authState.authenticated ? <DashboardSidebar
           experience={experience}
           email={authState.email}
           onLogout={logout}
@@ -1421,7 +1423,7 @@ export default function DashboardPage() {
           portalBusy={portalBusy}
           t={t}
           tCommon={tCommon}
-        />
+        /> : null
       }
       topBar={
         <DashboardTopBar
@@ -1429,6 +1431,7 @@ export default function DashboardPage() {
           message={message}
           onDismissMessage={() => setMessage('')}
           tCommon={tCommon}
+          showPlanBadge={authState.authenticated}
         />
       }
       rightPanel={

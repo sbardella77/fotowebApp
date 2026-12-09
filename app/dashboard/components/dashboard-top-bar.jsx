@@ -3,7 +3,7 @@
 import { CheckCircle2, Sparkles } from 'lucide-react'
 import { useTranslations } from '@/components/i18n-provider'
 
-export function DashboardTopBar({ experience, message, onDismissMessage, tCommon }) {
+export function DashboardTopBar({ experience, message, onDismissMessage, tCommon, showPlanBadge = true }) {
   const t = useTranslations('dashboard')
   const badge = experience?.planBadge
   const isPremium = badge?.variant === 'premium' || badge?.variant === 'pro'
@@ -24,7 +24,7 @@ export function DashboardTopBar({ experience, message, onDismissMessage, tCommon
     <div className="flex w-full items-center justify-between gap-3">
       <div className="flex shrink-0 items-center gap-3">
         {/* Plan pill — never shrinks; it's short and always meaningful */}
-        <span
+        {showPlanBadge && <span
           className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider ${
             isPremium
               ? 'border-primary/30 bg-primary/10 text-accent-dark'
@@ -33,7 +33,7 @@ export function DashboardTopBar({ experience, message, onDismissMessage, tCommon
         >
           {isPremium && <Sparkles className="h-3 w-3" />}
           {planBadgeLabel}
-        </span>
+        </span>}
       </div>
 
       {message && (
