@@ -136,6 +136,7 @@ export function EventDetailPanel({
               event={event}
               plan={plan}
               totalPhotoCount={totalPhotoCount}
+              isExpired={retentionState?.isExpired === true}
               onShare={onShare}
               onQR={onQR}
               onCoverUpdated={onCoverUpdated}

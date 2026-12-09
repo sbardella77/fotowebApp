@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import dynamic from 'next/dynamic'
 import { useHasBeenTrue } from '@/lib/hooks/use-has-been-true'
 import { trackEvent, identifyUser, resetAnalyticsIdentity } from '@/lib/analytics/track-client'
+import { markSetupStep } from '@/lib/owner-setup-checklist'
 import { getOwnerAnalyticsId } from '@/lib/analytics/identity'
 import { trackUpsellImpression, trackUpsellClick } from '@/lib/analytics/upsell'
 import {
@@ -694,6 +695,7 @@ export default function DashboardPage() {
 
   const shareEvent = async (event) => {
     trackEvent(EVENT_ROOM_SHARED_FROM_DASHBOARD, { room_slug: event.slug })
+    markSetupStep(event.slug, 'share')
     const url = `${typeof window !== 'undefined' ? window.location.origin : ''}/event/${event.slug}`
     if (typeof navigator !== 'undefined' && navigator.share) {
       try {

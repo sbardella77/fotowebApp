@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button'
 import { useTranslations } from '@/components/i18n-provider'
 import { useRoomCopy } from '@/components/room/room-media-context'
 import { getQRCopy } from '@/lib/qr-copy'
+import { markSetupStep } from '@/lib/owner-setup-checklist'
 
 // Simple toast hook for internal use
 const useToast = () => {
@@ -171,6 +172,7 @@ export function EventQRModal({
           link.click()
           document.body.removeChild(link)
           URL.revokeObjectURL(downloadUrl)
+          markSetupStep(event?.slug, 'qr')
           showToast(t.qrCodeDownloaded)
         } catch (e) {
           console.warn('[qr-modal] download failed', e)
@@ -183,7 +185,7 @@ export function EventQRModal({
     } finally {
       URL.revokeObjectURL(qrUrl)
     }
-  }, [filename, showToast])
+  }, [filename, showToast, event?.slug])
 
   // Copy event link
   const handleCopyLink = useCallback(async () => {
@@ -193,13 +195,14 @@ export function EventQRModal({
     }
     try {
       await navigator.clipboard.writeText(eventUrl)
+      markSetupStep(event?.slug, 'share')
       setCopiedLink(true)
       showToast(t.linkCopied)
       setTimeout(() => setCopiedLink(false), 2000)
     } catch {
       showToast(t.failedToCopy, 'error')
     }
-  }, [eventUrl, showToast])
+  }, [eventUrl, showToast, event?.slug])
 
   // Copy event code
   const handleCopyCode = useCallback(async () => {
@@ -228,6 +231,7 @@ export function EventQRModal({
     if (typeof navigator !== 'undefined' && navigator.share) {
       try {
         await navigator.share(shareData)
+        markSetupStep(event?.slug, 'share')
         showToast(t.shared)
       } catch {
         // User cancelled
@@ -239,8 +243,9 @@ export function EventQRModal({
 
   // Print QR card
   const handlePrint = useCallback(() => {
+    markSetupStep(event?.slug, 'qr')
     window.print()
-  }, [])
+  }, [event?.slug])
 
   // Focus management: move focus into the dialog on open, trap Tab/Shift+Tab
   // within it (matching the ARIA APG dialog pattern), close on Escape, and
@@ -445,7 +450,10 @@ export function EventQRModal({
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
-                onClick={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  markSetupStep(event.slug, 'qr')
+                }}
               >
                 <Printer className="h-3 w-3" />
                 {t.openAdvancedPrint}

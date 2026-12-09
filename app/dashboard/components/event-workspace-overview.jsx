@@ -4,11 +4,13 @@ import { ImagePlus, Lock, QrCode, Share2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { EventCoverEditor, EventCoverRemove } from './event-cover-editor'
 import { getEffectiveEventStatus } from '../lib/event-status'
+import { EventSetupChecklist } from './event-setup-checklist'
 
 export function EventWorkspaceOverview({
   event,
   plan,
   totalPhotoCount,
+  isExpired = false,
   onShare,
   onQR,
   onCoverUpdated,
@@ -18,6 +20,15 @@ export function EventWorkspaceOverview({
 }) {
   return (
     <div>
+      <EventSetupChecklist
+        event={event}
+        totalPhotoCount={totalPhotoCount}
+        isExpired={isExpired}
+        onShare={onShare}
+        onQR={onQR}
+        t={t}
+      />
+
       {/* Status / stats */}
       <div className="grid grid-cols-2 gap-3">
         <div className="rounded-xl border border-border bg-secondary p-3">
