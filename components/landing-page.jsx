@@ -360,8 +360,11 @@ export function LandingPage({
           { q: t.faq1Question, a: t.faq1Answer },
           { q: t.faq2Question, a: t.faq2Answer },
           { q: t.faq3Question, a: t.faq3Answer },
-          { q: t.faq4Question, a: t.faq4Answer },
+          // Upload window, retention and expiry kept as separate answers.
           { q: t.faq5Question, a: t.faq5Answer },
+          { q: t.faq10Question, a: t.faq10Answer },
+          { q: t.faq11Question, a: t.faq11Answer },
+          { q: t.faq4Question, a: t.faq4Answer },
           { q: t.faq6Question, a: t.faq6Answer },
           { q: t.faq7Question, a: t.faq7Answer },
           { q: t.faq8Question, a: t.faq8Answer },
