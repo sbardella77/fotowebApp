@@ -36,7 +36,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion'
-import { PhoneMockup } from '@/components/marketing/phone-mockup'
+import { PhoneMockup, mockupSlug } from '@/components/marketing/phone-mockup'
 import { TrustStrip } from '@/components/marketing/trust-strip'
 import { HowItWorks } from '@/components/marketing/how-it-works'
 import { UseCaseCards } from '@/components/marketing/use-case-cards'
@@ -319,8 +319,8 @@ export function WeddingLandingPage({ locale = 'en' }) {
                         <QrCode className="h-8 w-8 text-foreground" aria-hidden="true" />
                       </div>
                       <div>
-                        <p className="text-sm font-semibold text-white">Sarah & Mike&apos;s Wedding</p>
-                        <p className="font-mono text-[0.65rem] text-white/80">snaprooms.app/event/sarah-mike</p>
+                        <p className="text-sm font-semibold text-white">{tLanding.mockupEventWedding}</p>
+                        <p className="font-mono text-[0.65rem] text-white/80">snaprooms.app/event/{mockupSlug(tLanding.mockupEventWedding)}</p>
                       </div>
                     </div>
                   </div>
@@ -328,13 +328,13 @@ export function WeddingLandingPage({ locale = 'en' }) {
                   <div className="absolute -right-2 top-6 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium shadow-elevated">
                     <span className="flex items-center gap-1">
                       <CheckCircle2 className="h-3 w-3 text-accent-dark" aria-hidden="true" />
-                      <span className="font-mono text-[0.65rem] text-foreground">Instant upload</span>
+                      <span className="font-mono text-[0.65rem] text-foreground">{tLanding.mockupInstantUpload}</span>
                     </span>
                   </div>
                   <div className="absolute -left-2 bottom-6 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium shadow-elevated">
                     <span className="flex items-center gap-1">
                       <Users className="h-3 w-3 text-accent-dark" aria-hidden="true" />
-                      <span className="font-mono text-[0.65rem] text-foreground">127 photos</span>
+                      <span className="font-mono text-[0.65rem] text-foreground">{tLanding.mockupPhotoCount}</span>
                     </span>
                   </div>
                 </div>
