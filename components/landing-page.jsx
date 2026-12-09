@@ -21,7 +21,7 @@ import { MarketingNav } from '@/components/marketing/nav'
 import { MarketingFooter } from '@/components/marketing/footer'
 import { trackEvent } from '@/lib/analytics/track-client'
 import { trackUpsellImpression, trackUpsellClick } from '@/lib/analytics/upsell'
-import { EVENT_PRICING_LINK_CLICKED } from '@/lib/analytics/events'
+import { EVENT_DEMO_LINK_CLICKED, EVENT_PRICING_LINK_CLICKED } from '@/lib/analytics/events'
 import { PhoneMockup } from '@/components/marketing/phone-mockup'
 import { TrustStrip } from '@/components/marketing/trust-strip'
 import { HowItWorks } from '@/components/marketing/how-it-works'
@@ -148,6 +148,19 @@ export function LandingPage({
                       </>
                     )}
                   </Button>
+
+                  {/* Secondary CTA: try the guest room without giving an email. */}
+                  <a
+                    href={localizedPath(locale, '/demo')}
+                    className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 text-base font-semibold text-foreground transition-colors hover:bg-secondary"
+                    onClick={() => {
+                      trackEvent(EVENT_DEMO_LINK_CLICKED, { source: 'landing_hero', locale, location: 'landing_hero_secondary_cta' })
+                    }}
+                  >
+                    {t.heroTryAsGuest}
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </a>
+                  <p className="mt-1.5 text-center text-xs text-muted-foreground">{t.heroTryAsGuestNote}</p>
 
                   {/* Plan bar: what Free covers and what paid costs, next to the CTA. */}
                   <div className="mt-4 rounded-xl bg-secondary px-4 py-3 text-sm text-foreground">

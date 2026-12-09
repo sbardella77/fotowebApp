@@ -57,6 +57,8 @@ Vercel (hosting, regione iad1)
 | **recharts** | Grafici della dashboard analytics e admin. |
 | **date-fns** | Date: scadenze, conservazione, formattazione. |
 
+**Demo come ospite** (`/[locale]/demo`, `components/demo/guest-demo-page.jsx`): la room vista da un invitato, con foto di esempio e una coda di caricamento simulata (`lib/demo-upload-sim.js`). I file scelti dal visitatore restano nel browser come object URL: nessuna chiamata API, niente Blob, niente database. Pagina `noindex`, fuori dalla sitemap; eventi PostHog `demo_*` solo con consenso. Nasce dal benchmark competitivo di dicembre 2026 (roadmap P0: «prova prima di chiedere l'email»).
+
 ---
 
 ## 4. Backend e API
