@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useMemo, useState, useCallback, useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { QRCodeSVG } from 'qrcode.react'
 import {
   X,
@@ -464,8 +465,12 @@ export function EventQRModal({
         </div>
       </div>
 
-      {/* Print-only content - hidden on screen, shown when printing */}
-      <div className="hidden print:block">
+      {/* Print-only content - hidden on screen, shown when printing.
+          Portaled to <body> so the print CSS can drop everything else from
+          the layout (display:none, not visibility:hidden) and the card fits
+          on a single centered page. */}
+      {typeof document !== 'undefined' && createPortal(
+      <div className="qr-print-root hidden print:flex">
         {/* Print Card - Table Sign / Small Display Size */}
         <div className="print-card mx-auto max-w-md p-8">
           {/* Event Name */}
@@ -496,7 +501,7 @@ export function EventQRModal({
           <div className="mb-4 text-center">
             <p className="text-base font-medium text-gray-900">{instruction}</p>
             <p className="mt-1 text-sm text-gray-500">
-              Or visit: {baseUrl}/event/{event.slug}
+              {t.qrOrVisit || 'Or visit:'} {baseUrl}/event/{event.slug}
             </p>
           </div>
 
@@ -511,38 +516,48 @@ export function EventQRModal({
             <p className="text-sm font-medium text-gray-500">{trustLine}</p>
           </div>
         </div>
-      </div>
+      </div>,
+      document.body
+      )}
 
       {/* Print Styles */}
       <style jsx global>{`
         @media print {
           @page {
-            size: auto;
+            size: A4 portrait;
             margin: 10mm;
           }
-          
-          body * {
-            visibility: hidden;
+
+          html,
+          body {
+            background: white !important;
+            height: auto !important;
+            min-height: 0 !important;
+            overflow: visible !important;
           }
-          
-          .print-card,
-          .print-card * {
-            visibility: visible;
+
+          body > *:not(.qr-print-root) {
+            display: none !important;
           }
-          
+
+          .qr-print-root {
+            display: flex !important;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 270mm; /* A4 297mm minus the 2 x 10mm page margins, with slack */
+            overflow: hidden;
+            break-inside: avoid;
+            page-break-inside: avoid;
+          }
+
           .print-card {
-            position: absolute;
-            left: 50%;
-            top: 50%;
-            transform: translate(-50%, -50%);
             width: 100%;
             max-width: 400px;
-          }
-          
-          /* Ensure clean background */
-          .print-card {
             background: white;
             box-shadow: none;
+            break-inside: avoid;
+            page-break-inside: avoid;
           }
         }
       `}</style>
