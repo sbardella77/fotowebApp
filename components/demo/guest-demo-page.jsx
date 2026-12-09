@@ -69,6 +69,57 @@ function StatusLine({ item, t }) {
   )
 }
 
+/**
+ * First frame of a local video as a JPEG data URL, drawn on a canvas. iOS
+ * Safari does not paint a <video> frame until playback starts, so without
+ * this the thumbnail stays grey. Everything happens in the browser; resolves
+ * null when the frame cannot be read (unsupported codec, timeout).
+ */
+function captureVideoPoster(url, timeoutMs = 8000) {
+  return new Promise((resolve) => {
+    const video = document.createElement('video')
+    let done = false
+    const finish = (value) => {
+      if (done) return
+      done = true
+      clearTimeout(timer)
+      video.pause()
+      video.removeAttribute('src')
+      video.load()
+      resolve(value)
+    }
+    const timer = setTimeout(() => finish(null), timeoutMs)
+    const draw = () => {
+      if (done || video.readyState < 2 || !video.videoWidth) return
+      try {
+        const scale = Math.min(1, 320 / Math.max(video.videoWidth, video.videoHeight))
+        const canvas = document.createElement('canvas')
+        canvas.width = Math.round(video.videoWidth * scale)
+        canvas.height = Math.round(video.videoHeight * scale)
+        canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height)
+        finish(canvas.toDataURL('image/jpeg', 0.75))
+      } catch {
+        finish(null)
+      }
+    }
+    video.muted = true
+    video.playsInline = true
+    video.setAttribute('playsinline', '')
+    video.preload = 'auto'
+    video.addEventListener('loadedmetadata', () => {
+      video.currentTime = Math.min(0.1, (video.duration || 1) / 2)
+    })
+    video.addEventListener('seeked', draw)
+    video.addEventListener('loadeddata', draw)
+    video.addEventListener('timeupdate', draw)
+    video.addEventListener('error', () => finish(null))
+    video.src = url
+    video.load()
+    // Muted inline playback is allowed on iOS and forces a frame to decode.
+    video.play()?.catch?.(() => {})
+  })
+}
+
 function DemoThumb({ item }) {
   const [broken, setBroken] = useState(false)
   if (broken) {
@@ -77,7 +128,13 @@ function DemoThumb({ item }) {
   if (item.kind === 'video') {
     return (
       <>
-        <video src={item.url} muted playsInline preload="metadata" className="h-full w-full object-cover" onError={() => setBroken(true)} />
+        {item.poster ? (
+          // eslint-disable-next-line @next/next/no-img-element -- frame captured locally from the picked video
+          <img src={item.poster} alt="" className="h-full w-full object-cover" />
+        ) : (
+          // "#t=0.1" asks browsers that support it to paint the first frame.
+          <video src={`${item.url}#t=0.1`} muted playsInline preload="metadata" className="h-full w-full object-cover" onError={() => setBroken(true)} />
+        )}
         <span className="absolute bottom-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/60">
           <Play className="h-3 w-3 fill-white text-white" aria-hidden="true" />
         </span>
@@ -142,6 +199,12 @@ export function GuestDemoPage({ locale }) {
       return { id: nextId.current, kind: demoMediaKind(file), url, author, status: DEMO_STATUS.SENDING }
     })
     setItems((prev) => [...batch, ...prev])
+    batch.filter((item) => item.kind === 'video').forEach((item) => {
+      captureVideoPoster(item.url).then((poster) => {
+        if (!poster) return
+        setItems((prev) => prev.map((entry) => (entry.id === item.id ? { ...entry, poster } : entry)))
+      })
+    })
     batch.forEach((item, index) => {
       timers.current.push(setTimeout(() => advance(item.id), DEMO_SEND_MS + index * 300))
     })
