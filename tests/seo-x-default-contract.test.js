@@ -52,9 +52,9 @@ function parseLanguages(block) {
 }
 
 describe('every localized marketing page declares alternates.languages (SEO metadata inventory)', () => {
-  it('finds exactly 11 localized page types with alternates', () => {
+  it('finds exactly 12 localized page types with alternates (11 marketing pages + guest demo)', () => {
     const withAlternates = PAGE_FILES.filter((f) => readFileSync(f, 'utf8').includes('alternates:'))
-    expect(withAlternates.length).toBe(11)
+    expect(withAlternates.length).toBe(12)
   })
 })
 
