@@ -36,29 +36,25 @@ describe('customer-facing transactional emails carry no legacy gold branding', (
     expect(source).not.toContain('#d4a853')
   })
 
-  it('all five route.js email call sites import and use buildEmail from the shared layout helper', () => {
-    const source = readRouteSources()
+  it('owner-routes.js email call sites use buildEmail from the shared layout helper (still English: password reset / access)', () => {
+    const source = readComponent(ROUTE_PATH)
     expect(source).toContain("import { buildEmail } from '@/lib/server/email/email-layout'")
-    const buildEmailCallCount = (source.match(/buildEmail\(\{/g) || []).length
-    expect(buildEmailCallCount).toBe(5)
-  })
-
-  it('each buildEmail() call in route.js pins locale to "en" (these templates have never been localized — buildEmail defaults to "de")', () => {
-    const source = readRouteSources()
     const calls = source.match(/buildEmail\(\{[\s\S]*?\n\s*\}\)/g) || []
-    expect(calls.length).toBe(5)
-    calls.forEach((call) => {
-      expect(call).toContain("locale: 'en'")
-    })
+    expect(calls.length).toBe(2)
+    calls.forEach((call) => expect(call).toContain("locale: 'en'"))
   })
 
-  it('saveEventByEmail preserves the plain-link fallback via the new opt-in linkBox param', () => {
-    // saveEventByEmail moved to lib/server/event-routes.js.
+  it('event-creation emails (event-routes.js) go through the localized onboarding builders, which use the shared layout', () => {
     const source = readComponent(EVENT_ROUTES_PATH)
-    const fnStart = source.indexOf('export const saveEventByEmail = async')
-    const fnEnd = source.indexOf('\nexport const saveEventOwner')
-    const fnBody = source.slice(fnStart, fnEnd)
-    expect(fnBody).toMatch(/linkBox:\s*\{\s*label:\s*'Room link'/)
+    expect(source).not.toMatch(/buildEmail\(\{/)
+    for (const fn of ['buildSetupPasswordEmail(', 'buildRoomAddedEmail(', 'buildRoomReadyEmail(']) expect(source).toContain(fn)
+    const builders = readComponent('lib/server/email/owner-onboarding-emails.js')
+    expect(builders).toContain("import { buildEmail } from './email-layout'")
+  })
+
+  it('saveEventByEmail preserves the plain-link fallback via the opt-in linkBox param', () => {
+    const builders = readComponent('lib/server/email/owner-onboarding-emails.js')
+    expect(builders).toMatch(/linkBox:\s*\{\s*label:\s*t\.linkLabel/)
   })
 
   it('resend.emails.send() call sites in route.js pass buildEmail() output through unmodified (subject/text/html), not new inline HTML', () => {
