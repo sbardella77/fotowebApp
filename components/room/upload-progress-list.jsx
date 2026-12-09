@@ -16,7 +16,9 @@ export function getUploadStatusLabel(upload, t, tCommon) {
     case UPLOAD_STATUS.UPLOADING:
       return upload.detail || t.uploadingPhotos
     case UPLOAD_STATUS.DONE:
-      return tCommon.done
+      // Video bytes reaching Mux is not the finish line: it still has to be
+      // processed before it shows in the gallery.
+      return upload.isVideo ? (t.uploadedVideoProcessing || tCommon.done) : tCommon.done
     case UPLOAD_STATUS.ERROR:
       return upload.errorMessage || t.uploadFailedTryAgain
     default:
