@@ -1,155 +1,228 @@
 'use client'
 
-import { useEffect, useState, useMemo } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { useParams } from 'next/navigation'
-import { getQRCopy } from '@/lib/qr-copy'
+import { Download, Printer } from 'lucide-react'
+import { useTranslations } from '@/components/i18n-provider'
+import { withMediaCopy } from '@/lib/room-copy'
+import { resolveEffectiveEventAccessState } from '@/lib/event-access'
+import { markSetupStep } from '@/lib/owner-setup-checklist'
+import {
+  CARD_FORMATS,
+  DEFAULT_CARD_FORMAT,
+  cardPixelSize,
+  qrCardFilename,
+  resolveCardCopy,
+  resolveCardFormat,
+} from '@/lib/qr-card-kit'
+import { renderQrCardPng } from '@/lib/qr-card-canvas'
 
-// Print layout sizes
-const SIZES = {
-  a4: { name: 'A4 Poster', description: 'Perfect for entrance displays' },
-  a5: { name: 'A5 Sign', description: 'Great for table centerpieces' },
-  card: { name: 'Card (4×6")', description: 'Ideal for table placement' },
-}
-
+// QR card kit: A4 poster, A5 sign, A6 table card, or four A6 cards on one
+// A4 sheet — print it, or download a 300 dpi PNG for a print shop.
 export default function PrintEventPage() {
   const params = useParams()
   const slug = params?.slug
+  const roomCopy = useTranslations('room')
   const [event, setEvent] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [selectedSize, setSelectedSize] = useState('a4')
+  const [format, setFormat] = useState(DEFAULT_CARD_FORMAT)
+  const [pngBusy, setPngBusy] = useState(false)
+  const [pngError, setPngError] = useState('')
+  const exportQrRef = useRef(null)
 
   const baseUrl = typeof window !== 'undefined' ? window.location.origin : ''
-  
-  const eventUrl = useMemo(() => {
-    if (!slug) return ''
-    return `${baseUrl}/event/${slug}`
-  }, [slug, baseUrl])
+  const eventUrl = slug ? `${baseUrl}/event/${slug}` : ''
 
   useEffect(() => {
     if (!slug) return
-
-    const loadEvent = async () => {
+    let cancelled = false
+    ;(async () => {
       try {
         const response = await fetch(`/api/events/${slug}`, { cache: 'no-store' })
         const payload = await response.json()
-
-        if (!response.ok) {
-          throw new Error(payload.error || 'Event not found')
-        }
-
-        setEvent(payload.event)
-      } catch (err) {
-        setError(err.message || 'Failed to load event')
+        if (!response.ok) throw new Error(payload.error || 'not_found')
+        if (!cancelled) setEvent(payload.event)
+      } catch {
+        if (!cancelled) setError('not_found')
       } finally {
-        setLoading(false)
+        if (!cancelled) setLoading(false)
       }
+    })()
+    return () => {
+      cancelled = true
     }
-
-    loadEvent()
   }, [slug])
 
-  // Auto-print when loaded (with slight delay to ensure render)
-  useEffect(() => {
-    if (event && !loading) {
-      const timer = setTimeout(() => {
-        // Only auto-print on first load, not on size changes
-        if (!window.hasAutoPrinted) {
-          window.hasAutoPrinted = true
-          window.print()
-        }
-      }, 800)
-      return () => clearTimeout(timer)
+  const videosAllowed = Boolean(event) && !resolveEffectiveEventAccessState({
+    billingTier: event.billingTier,
+    originalDownloadUnlocked: event.originalDownloadUnlocked,
+    ownerPlan: event.ownerPlan,
+  }).isFree
+  const t = useMemo(() => withMediaCopy(roomCopy, videosAllowed), [roomCopy, videosAllowed])
+  const copy = resolveCardCopy(t, event?.eventType)
+  const formatKey = resolveCardFormat(format)
+  const spec = CARD_FORMATS[formatKey]
+
+  const handlePrint = () => {
+    markSetupStep(slug, 'qr')
+    window.print()
+  }
+
+  const handleDownloadPng = async () => {
+    const svg = exportQrRef.current?.querySelector('svg')
+    if (!svg || !event) return
+    setPngBusy(true)
+    setPngError('')
+    try {
+      const { width, height } = cardPixelSize(formatKey)
+      const blob = await renderQrCardPng({
+        width,
+        height,
+        qrSvg: svg,
+        text: {
+          eventName: event.name,
+          headline: copy.headline,
+          instruction: copy.instruction,
+          url: eventUrl.replace(/^https?:\/\//, ''),
+          codeLabel: copy.codeLabel,
+          code: event.slug,
+          trustLine: copy.trustLine,
+        },
+      })
+      const href = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = href
+      link.download = qrCardFilename(event.name, formatKey)
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      setTimeout(() => URL.revokeObjectURL(href), 1000)
+      markSetupStep(slug, 'qr')
+    } catch {
+      setPngError(t.downloadFailed || 'Download failed')
+    } finally {
+      setPngBusy(false)
     }
-  }, [event, loading])
+  }
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4" />
-          <p className="text-muted-foreground">Loading event...</p>
-        </div>
+      <div className="flex min-h-screen items-center justify-center bg-gray-50">
+        <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-primary" role="status" aria-label={t.qrKitLoading} />
       </div>
     )
   }
 
   if (error || !event) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
-        <div className="text-center max-w-md">
-          <h1 className="text-xl font-semibold text-gray-900 mb-2">Event not found</h1>
-          <p className="text-muted-foreground mb-4">{error || 'This event does not exist or has been removed.'}</p>
-          <a 
-            href="/" 
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-          >
-            Go home
+      <div className="flex min-h-screen items-center justify-center bg-gray-50 p-4">
+        <div className="max-w-md text-center">
+          <h1 className="mb-4 text-xl font-semibold text-gray-900">{t.qrKitNotFound}</h1>
+          <a href="/" className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
+            {t.qrKitGoHome}
           </a>
         </div>
       </div>
     )
   }
 
+  const card = <QrCard event={event} eventUrl={eventUrl} copy={copy} widthMm={spec.widthMm} />
+
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Screen controls - hidden when printing */}
-      <div className="print:hidden border-b bg-white px-4 py-3">
-        <div className="mx-auto max-w-4xl flex items-center justify-between">
+    <div className="qr-kit min-h-screen bg-gray-50">
+      {/* Controls — never printed */}
+      <div className="border-b bg-white px-4 py-4 print:hidden">
+        <div className="mx-auto max-w-4xl">
           <div className="flex items-center gap-2">
-            <img src="/brand/snaprooms-qr-badge.svg" alt="SnapRooms" className="h-6 w-6" />
-            <span className="font-semibold text-primary">SnapRooms</span>
-            <span className="text-muted-foreground">— Print Room QR Card</span>
+            <img src="/brand/snaprooms-qr-badge.svg" alt="" className="h-6 w-6" />
+            <h1 className="font-semibold text-gray-900">{t.qrKitTitle}</h1>
           </div>
-          
-          <div className="flex items-center gap-3">
-            {/* Size selector */}
-            <select
-              value={selectedSize}
-              onChange={(e) => setSelectedSize(e.target.value)}
-              className="rounded-md border border-input bg-background px-3 py-1.5 text-sm"
-            >
-              {Object.entries(SIZES).map(([key, { name }]) => (
-                <option key={key} value={key}>{name}</option>
+          <p className="mt-1 text-sm text-gray-600">{t.qrKitHint}</p>
+
+          <fieldset className="mt-4">
+            <legend className="sr-only">{t.qrKitFormat}</legend>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {Object.entries(CARD_FORMATS).map(([key, f]) => (
+                <label
+                  key={key}
+                  className={`cursor-pointer rounded-lg border px-3 py-2 text-sm transition-colors ${
+                    formatKey === key ? 'border-primary bg-primary/10 font-medium text-gray-900' : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
+                  }`}
+                >
+                  <input type="radio" name="qr-format" value={key} checked={formatKey === key} onChange={() => setFormat(key)} className="sr-only" />
+                  {t[f.labelKey]}
+                </label>
               ))}
-            </select>
-            
+            </div>
+          </fieldset>
+
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button type="button" onClick={handlePrint} className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90">
+              <Printer className="h-4 w-4" />
+              {t.qrKitPrint}
+            </button>
             <button
-              onClick={() => window.print()}
-              className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+              type="button"
+              onClick={handleDownloadPng}
+              disabled={pngBusy}
+              className="inline-flex items-center gap-2 rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-900 hover:bg-gray-50 disabled:opacity-60"
             >
-              Print
+              <Download className="h-4 w-4" />
+              {t.qrKitDownloadPng}
             </button>
           </div>
-        </div>
-        
-        {/* Size description */}
-        <p className="mx-auto max-w-4xl mt-2 text-xs text-muted-foreground">
-          {SIZES[selectedSize].description}. Select your preferred size and click Print.
-        </p>
-      </div>
-
-      {/* Print preview area */}
-      <div className="p-4 sm:p-8">
-        <div className={`mx-auto bg-white shadow-lg print:shadow-none ${getSizeClasses(selectedSize)}`}>
-          {/* Print Card Content */}
-          <PrintCardContent event={event} eventUrl={eventUrl} baseUrl={baseUrl} />
+          {formatKey === 'a6x4' && <p className="mt-2 text-xs text-gray-500">{t.qrKitCutHint}</p>}
+          {pngError && <p className="mt-2 text-xs text-red-600" role="alert">{pngError}</p>}
         </div>
       </div>
 
-      {/* Print styles */}
+      {/* Preview = what gets printed */}
+      <div className="overflow-x-auto p-4 sm:p-8 print:overflow-visible print:p-0">
+        {formatKey === 'a6x4' ? (
+          <div className="qr-sheet mx-auto grid grid-cols-2 bg-white shadow-lg print:shadow-none" style={{ width: '210mm', height: '297mm' }}>
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="qr-cut overflow-hidden" style={{ width: `${spec.widthMm}mm`, height: `${spec.heightMm}mm` }}>
+                {card}
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="qr-sheet mx-auto overflow-hidden bg-white shadow-lg print:shadow-none" style={{ width: `${spec.widthMm}mm`, height: `${spec.heightMm}mm` }}>
+            {card}
+          </div>
+        )}
+      </div>
+
+      {/* Off-screen high-resolution QR used for the PNG export */}
+      <div ref={exportQrRef} aria-hidden="true" style={{ position: 'absolute', left: '-10000px', top: 0 }}>
+        <QRCodeSVG value={eventUrl} size={1024} level="M" includeMargin bgColor="#ffffff" fgColor="#000000" />
+      </div>
+
       <style jsx global>{`
+        .qr-cut {
+          outline: 1px dashed #c4c4c4;
+          outline-offset: -0.5px;
+        }
         @media print {
           @page {
-            size: ${getPageSize(selectedSize)};
+            size: ${spec.page};
             margin: 0;
           }
-          
+          html,
           body {
-            background: white;
+            background: white !important;
           }
-          
+          .qr-kit {
+            min-height: 0 !important;
+            background: white !important;
+          }
+          .qr-sheet {
+            margin: 0 !important;
+            break-inside: avoid;
+            page-break-inside: avoid;
+          }
           * {
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
@@ -160,92 +233,28 @@ export default function PrintEventPage() {
   )
 }
 
-// Get Tailwind classes for each size
-function getSizeClasses(size) {
-  switch (size) {
-    case 'a4':
-      return 'w-[210mm] min-h-[297mm] p-[20mm]'
-    case 'a5':
-      return 'w-[148mm] min-h-[210mm] p-[15mm]'
-    case 'card':
-      return 'w-[152mm] min-h-[102mm] p-[12mm]'
-    default:
-      return 'w-[210mm] min-h-[297mm] p-[20mm]'
-  }
-}
-
-// Get page size for @page rule
-function getPageSize(size) {
-  switch (size) {
-    case 'a4':
-      return 'A4 portrait'
-    case 'a5':
-      return 'A5 portrait'
-    case 'card':
-      return '152mm 102mm'
-    default:
-      return 'A4 portrait'
-  }
-}
-
-// Print card content component
-function PrintCardContent({ event, eventUrl, baseUrl }) {
-  const { headline, instruction, trustLine } = getQRCopy(event?.eventType)
-
+// One card, sized in em so it scales with the format (base = width / 40).
+function QrCard({ event, eventUrl, copy, widthMm }) {
+  const base = widthMm / 40
   return (
-    <div className="flex flex-col items-center justify-center h-full min-h-[60mm] text-center">
-      {/* Header / Logo */}
-      <div className="mb-4 flex items-center gap-2">
-        <img src="/brand/snaprooms-qr-badge.svg" alt="SnapRooms" className="h-10 w-10" />
-        <span className="text-xl font-bold tracking-tight text-foreground">SnapRooms</span>
+    <div
+      className="flex h-full w-full flex-col items-center justify-center text-center text-gray-900"
+      style={{ fontSize: `${base}mm`, padding: '2.6em', fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' }}
+    >
+      <div className="flex items-center" style={{ gap: '0.6em', marginBottom: '1.2em' }}>
+        <img src="/brand/snaprooms-qr-badge.svg" alt="" style={{ width: '2.4em', height: '2.4em' }} />
+        <span style={{ fontSize: '1.5em', fontWeight: 700 }}>SnapRooms</span>
       </div>
-
-      {/* Event Name */}
-      <h1 className="text-2xl font-bold tracking-tight text-gray-900 mb-1">
-        {event.name}
-      </h1>
-      
-      {/* Headline */}
-      <p className="text-lg font-semibold text-gray-900 mb-6">
-        {headline}
-      </p>
-
-      {/* QR Code - Large */}
-      <div className="mb-6">
-        <div className="rounded-2xl border-2 border-gray-200 bg-white p-6">
-          <QRCodeSVG
-            value={eventUrl}
-            size={200}
-            level="M"
-            includeMargin={true}
-            bgColor="#ffffff"
-            fgColor="#000000"
-          />
-        </div>
+      <p style={{ fontSize: '2.55em', fontWeight: 700, lineHeight: 1.15, marginBottom: '0.25em', overflowWrap: 'anywhere' }}>{event.name}</p>
+      <p style={{ fontSize: '1.75em', fontWeight: 600, lineHeight: 1.25, marginBottom: '1.1em' }}>{copy.headline}</p>
+      <div style={{ border: '0.12em solid #e5e7eb', borderRadius: '1.2em', padding: '1em', marginBottom: '1.4em' }}>
+        <QRCodeSVG value={eventUrl} level="M" includeMargin={false} bgColor="#ffffff" fgColor="#000000" style={{ width: '17em', height: '17em', display: 'block' }} />
       </div>
-
-      {/* Instruction */}
-      <p className="text-lg font-medium text-gray-900 mb-1">
-        {instruction}
-      </p>
-      
-      {/* URL */}
-      <p className="text-sm text-gray-500 mb-6">
-        {baseUrl}/event/{event.slug}
-      </p>
-
-      {/* Event Code */}
-      <div className="mb-6">
-        <p className="text-xs uppercase tracking-wide text-gray-400 mb-1">Room code</p>
-        <p className="text-2xl font-mono font-bold text-gray-900">{event.slug}</p>
-      </div>
-
-      {/* Footer */}
-      <div className="mt-auto pt-4 border-t border-gray-200 w-full max-w-xs">
-        <p className="text-xs font-medium text-gray-500">
-          {trustLine}
-        </p>
-      </div>
+      <p style={{ fontSize: '1.65em', fontWeight: 500, lineHeight: 1.25 }}>{copy.instruction}</p>
+      <p style={{ fontSize: '1.05em', color: '#6b7280', marginTop: '0.3em', marginBottom: '1.4em', overflowWrap: 'anywhere' }}>{eventUrl.replace(/^https?:\/\//, '')}</p>
+      <p style={{ fontSize: '0.95em', color: '#9ca3af', letterSpacing: '0.08em', textTransform: 'uppercase' }}>{copy.codeLabel}</p>
+      <p style={{ fontSize: '2em', fontWeight: 700, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', marginBottom: '1.2em' }}>{event.slug}</p>
+      <p style={{ fontSize: '1.2em', fontWeight: 500, color: '#6b7280', borderTop: '0.06em solid #e5e7eb', paddingTop: '0.8em', minWidth: '60%' }}>{copy.trustLine}</p>
     </div>
   )
 }
