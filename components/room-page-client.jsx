@@ -708,6 +708,7 @@ export default function RoomPageClient({ slug, isNew, needsEmailVerification = f
       filesToUpload.map((file) => ({
         id: `${file.name}-${file.lastModified}`,
         name: file.name,
+        isVideo: Boolean(getVideoMimeType(file)),
         size: file.size,
         progress: 2,
         status: UPLOAD_STATUS.QUEUED,
@@ -801,7 +802,12 @@ export default function RoomPageClient({ slug, isNew, needsEmailVerification = f
       setUploadSuccess(false)
       trackEvent(EVENT_UPLOAD_FAILED, { room_slug: activeEvent?.slug, batch_size: filesToUpload.length, partial: someSucceeded, ...funnelProps })
       if (someSucceeded) {
-        setUploadFormatError(t.somePhotosFailed || t.uploadFailedTryAgain)
+        const done = results.filter(Boolean).length
+        setUploadFormatError(
+          t.partialUploadSuccess
+            ? t.partialUploadSuccess.replace('{done}', String(done)).replace('{total}', String(results.length))
+            : (t.somePhotosFailed || t.uploadFailedTryAgain)
+        )
       } else {
         setUploadFormatError(t.uploadFailedTryAgain)
       }
@@ -1212,12 +1218,12 @@ export default function RoomPageClient({ slug, isNew, needsEmailVerification = f
           <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
         </div>
       ) : (
-        <section className="container relative z-10 px-4 py-8 pb-28 sm:pb-20">
-          <div className="mx-auto max-w-3xl space-y-6">
+        <section className="container relative z-10 px-4 py-4 pb-28 sm:py-8 sm:pb-20">
+          <div className="mx-auto max-w-3xl space-y-4 sm:space-y-6">
             {/* Event cover hero */}
             <div className="rounded-2xl border border-border bg-surface shadow-card overflow-hidden">
               {activeEvent.coverUrl ? (
-                <div className="relative h-56 sm:h-72 md:h-80 w-full overflow-hidden">
+                <div className="relative h-40 sm:h-72 md:h-80 w-full overflow-hidden">
                   <img
                     src={activeEvent.coverUrl}
                     alt={activeEvent.name}
@@ -1228,16 +1234,16 @@ export default function RoomPageClient({ slug, isNew, needsEmailVerification = f
                   <div className="absolute bottom-0 left-0 right-0 p-5 sm:p-6">
                     <span className="inline-block rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-medium text-white/90 backdrop-blur-md">{t.roomLabel}</span>
                     <h1 className="mt-1.5 font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">{activeEvent.name}</h1>
-                    <p className="mt-1 text-sm font-light text-white/85">{activeEvent?.photoCount || galleryPhotos.length} {t.photosLabel}</p>
+                    <p className="mt-1 text-sm font-light text-white/85">{activeEvent?.photoCount || galleryPhotos.length} {t.photosLabel}{!isEventOwner && <> &middot; {t.openForUploads}</>}</p>
                   </div>
                 </div>
               ) : (
-                <div className="p-5 sm:p-6">
+                <div className="p-4 sm:p-6">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
                       <span className="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-accent-dark">{t.roomLabel}</span>
                       <h1 className="mt-1.5 font-display text-xl font-bold tracking-tight text-foreground sm:text-2xl">{activeEvent.name}</h1>
-                      <p className="mt-1 text-sm font-light text-muted-foreground">{activeEvent?.photoCount || galleryPhotos.length} {t.photosLabel}</p>
+                      <p className="mt-1 text-sm font-light text-muted-foreground">{activeEvent?.photoCount || galleryPhotos.length} {t.photosLabel}{!isEventOwner && <> &middot; {t.openForUploads}</>}</p>
                     </div>
                     <Button variant="ghost" size="sm" className="h-9 w-9 shrink-0 p-0 text-muted-foreground hover:text-foreground" onClick={() => loadEvent(activeEvent.slug, { silent: true, force: true })} aria-label={t.retry}>
                       <RefreshCcw className={`h-4 w-4 ${busy.refresh ? 'animate-spin' : ''}`} />
@@ -1245,7 +1251,11 @@ export default function RoomPageClient({ slug, isNew, needsEmailVerification = f
                   </div>
                 </div>
               )}
-              <div className="px-5 pb-5 sm:px-6 sm:pb-6">
+              {/* Guests see "open for uploads" in the cover line above; this block
+                  (status + share tools) is host-only so the guest's add button
+                  stays above the fold on a 375 px phone. */}
+              {isEventOwner && (
+              <div className="px-5 pb-5 pt-4 sm:px-6 sm:pb-6">
                 <div className="flex flex-wrap items-center gap-4 text-sm font-light text-muted-foreground">
                   <span className="flex items-center gap-1.5"><Users className="h-4 w-4 text-primary" />{t.openForUploads}</span>
                 </div>
@@ -1267,22 +1277,23 @@ export default function RoomPageClient({ slug, isNew, needsEmailVerification = f
                   </div>
                 )}
               </div>
+              )}
             </div>
 
             {/* Upload hero */}
             <div ref={heroRef} className="rounded-2xl border border-border bg-surface shadow-card overflow-hidden">
-              <div className="p-6 text-center sm:p-8">
-                <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+              <div className="p-5 text-center sm:p-8">
+                <div className="mx-auto mb-5 hidden h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary sm:flex">
                   <Images className="h-7 w-7" />
                 </div>
-                <h2 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">{t.addYourPhotos}</h2>
+                <h2 className="font-display text-xl font-bold tracking-tight text-foreground sm:text-3xl">{t.addYourPhotos}</h2>
                 <p className="mt-2 text-base font-light leading-relaxed text-muted-foreground max-w-md mx-auto">
                   {galleryPhotos.length === 0 ? t.shareYourMoments : t.heroSubtitle}
                 </p>
 
                 {/* Guest onboarding — visible when gallery is empty */}
                 {galleryPhotos.length === 0 && !isUploading && !uploadSuccess && (
-                  <div className="mt-5 inline-flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-4 rounded-xl bg-raised px-4 py-3 text-left sm:text-center">
+                  <div className="mt-4 inline-flex flex-row flex-wrap items-center justify-center gap-x-3 gap-y-1.5 rounded-xl bg-raised px-3 py-2.5 text-center sm:mt-5 sm:gap-4 sm:px-4 sm:py-3">
                     <span className="flex items-center gap-1.5 text-xs font-medium text-foreground"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary/15 text-[10px] font-bold text-foreground">1</span>{t.step1ChoosePhotos}</span>
                     <span className="hidden sm:block h-px w-4 bg-border" />
                     <span className="flex items-center gap-1.5 text-xs font-medium text-foreground"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary/15 text-[10px] font-bold text-foreground">2</span>{t.step2Upload}</span>
@@ -1291,7 +1302,7 @@ export default function RoomPageClient({ slug, isNew, needsEmailVerification = f
                   </div>
                 )}
 
-                <div className="mt-6 mx-auto max-w-sm">
+                <div className="mt-4 mx-auto max-w-sm sm:mt-6">
                   <Collapsible open={guestNameOpen} onOpenChange={setGuestNameOpen}>
                     {!guestNameOpen && (
                       <CollapsibleTrigger asChild>
@@ -1463,7 +1474,7 @@ export default function RoomPageClient({ slug, isNew, needsEmailVerification = f
                     </div>
                   </div>
                 ) : (
-                  <div className="mt-6 flex flex-col items-center gap-3">
+                  <div className="mt-4 flex flex-col items-center gap-3 sm:mt-6">
                     <Button
                       size="lg"
                       className="h-14 w-full gap-2 rounded-xl px-8 text-base font-body font-semibold cta-primary touch-target sm:w-auto"
