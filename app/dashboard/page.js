@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import dynamic from 'next/dynamic'
 import { useHasBeenTrue } from '@/lib/hooks/use-has-been-true'
 import { trackEvent, identifyUser, resetAnalyticsIdentity } from '@/lib/analytics/track-client'
+import { markSetupStep } from '@/lib/owner-setup-checklist'
 import { getOwnerAnalyticsId } from '@/lib/analytics/identity'
 import { trackUpsellImpression, trackUpsellClick } from '@/lib/analytics/upsell'
 import {
@@ -694,6 +695,7 @@ export default function DashboardPage() {
 
   const shareEvent = async (event) => {
     trackEvent(EVENT_ROOM_SHARED_FROM_DASHBOARD, { room_slug: event.slug })
+    markSetupStep(event.slug, 'share')
     const url = `${typeof window !== 'undefined' ? window.location.origin : ''}/event/${event.slug}`
     if (typeof navigator !== 'undefined' && navigator.share) {
       try {
@@ -1399,8 +1401,10 @@ export default function DashboardPage() {
       }}
       onLogout={logout}
       t={t}
+      // Signed out: no sidebar (no "Owner", logout or upsell next to the
+      // sign-in form) and no plan pill.
       sidebar={
-        <DashboardSidebar
+        authState.authenticated ? <DashboardSidebar
           experience={experience}
           email={authState.email}
           onLogout={logout}
@@ -1419,7 +1423,7 @@ export default function DashboardPage() {
           portalBusy={portalBusy}
           t={t}
           tCommon={tCommon}
-        />
+        /> : null
       }
       topBar={
         <DashboardTopBar
@@ -1427,6 +1431,7 @@ export default function DashboardPage() {
           message={message}
           onDismissMessage={() => setMessage('')}
           tCommon={tCommon}
+          showPlanBadge={authState.authenticated}
         />
       }
       rightPanel={

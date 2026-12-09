@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useMemo, useState, useCallback, useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { QRCodeSVG } from 'qrcode.react'
 import {
   X,
@@ -16,6 +17,7 @@ import { Button } from '@/components/ui/button'
 import { useTranslations } from '@/components/i18n-provider'
 import { useRoomCopy } from '@/components/room/room-media-context'
 import { getQRCopy } from '@/lib/qr-copy'
+import { markSetupStep } from '@/lib/owner-setup-checklist'
 
 // Simple toast hook for internal use
 const useToast = () => {
@@ -171,6 +173,7 @@ export function EventQRModal({
           link.click()
           document.body.removeChild(link)
           URL.revokeObjectURL(downloadUrl)
+          markSetupStep(event?.slug, 'qr')
           showToast(t.qrCodeDownloaded)
         } catch (e) {
           console.warn('[qr-modal] download failed', e)
@@ -183,7 +186,7 @@ export function EventQRModal({
     } finally {
       URL.revokeObjectURL(qrUrl)
     }
-  }, [filename, showToast])
+  }, [filename, showToast, event?.slug])
 
   // Copy event link
   const handleCopyLink = useCallback(async () => {
@@ -193,13 +196,14 @@ export function EventQRModal({
     }
     try {
       await navigator.clipboard.writeText(eventUrl)
+      markSetupStep(event?.slug, 'share')
       setCopiedLink(true)
       showToast(t.linkCopied)
       setTimeout(() => setCopiedLink(false), 2000)
     } catch {
       showToast(t.failedToCopy, 'error')
     }
-  }, [eventUrl, showToast])
+  }, [eventUrl, showToast, event?.slug])
 
   // Copy event code
   const handleCopyCode = useCallback(async () => {
@@ -228,6 +232,7 @@ export function EventQRModal({
     if (typeof navigator !== 'undefined' && navigator.share) {
       try {
         await navigator.share(shareData)
+        markSetupStep(event?.slug, 'share')
         showToast(t.shared)
       } catch {
         // User cancelled
@@ -239,8 +244,9 @@ export function EventQRModal({
 
   // Print QR card
   const handlePrint = useCallback(() => {
+    markSetupStep(event?.slug, 'qr')
     window.print()
-  }, [])
+  }, [event?.slug])
 
   // Focus management: move focus into the dialog on open, trap Tab/Shift+Tab
   // within it (matching the ARIA APG dialog pattern), close on Escape, and
@@ -445,7 +451,10 @@ export function EventQRModal({
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
-                onClick={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  markSetupStep(event.slug, 'qr')
+                }}
               >
                 <Printer className="h-3 w-3" />
                 {t.openAdvancedPrint}
@@ -456,8 +465,12 @@ export function EventQRModal({
         </div>
       </div>
 
-      {/* Print-only content - hidden on screen, shown when printing */}
-      <div className="hidden print:block">
+      {/* Print-only content - hidden on screen, shown when printing.
+          Portaled to <body> so the print CSS can drop everything else from
+          the layout (display:none, not visibility:hidden) and the card fits
+          on a single centered page. */}
+      {typeof document !== 'undefined' && createPortal(
+      <div className="qr-print-root hidden print:flex">
         {/* Print Card - Table Sign / Small Display Size */}
         <div className="print-card mx-auto max-w-md p-8">
           {/* Event Name */}
@@ -488,7 +501,7 @@ export function EventQRModal({
           <div className="mb-4 text-center">
             <p className="text-base font-medium text-gray-900">{instruction}</p>
             <p className="mt-1 text-sm text-gray-500">
-              Or visit: {baseUrl}/event/{event.slug}
+              {t.qrOrVisit || 'Or visit:'} {baseUrl}/event/{event.slug}
             </p>
           </div>
 
@@ -503,38 +516,48 @@ export function EventQRModal({
             <p className="text-sm font-medium text-gray-500">{trustLine}</p>
           </div>
         </div>
-      </div>
+      </div>,
+      document.body
+      )}
 
       {/* Print Styles */}
       <style jsx global>{`
         @media print {
           @page {
-            size: auto;
+            size: A4 portrait;
             margin: 10mm;
           }
-          
-          body * {
-            visibility: hidden;
+
+          html,
+          body {
+            background: white !important;
+            height: auto !important;
+            min-height: 0 !important;
+            overflow: visible !important;
           }
-          
-          .print-card,
-          .print-card * {
-            visibility: visible;
+
+          body > *:not(.qr-print-root) {
+            display: none !important;
           }
-          
+
+          .qr-print-root {
+            display: flex !important;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 270mm; /* A4 297mm minus the 2 x 10mm page margins, with slack */
+            overflow: hidden;
+            break-inside: avoid;
+            page-break-inside: avoid;
+          }
+
           .print-card {
-            position: absolute;
-            left: 50%;
-            top: 50%;
-            transform: translate(-50%, -50%);
             width: 100%;
             max-width: 400px;
-          }
-          
-          /* Ensure clean background */
-          .print-card {
             background: white;
             box-shadow: none;
+            break-inside: avoid;
+            page-break-inside: avoid;
           }
         }
       `}</style>
