@@ -149,8 +149,7 @@ export function PrivatePartyLandingPage() {
               <div className="relative w-full max-w-[320px] xl:origin-right xl:scale-110 2xl:scale-125">
                 <div className="absolute -inset-8 rounded-full bg-primary/10 blur-3xl" aria-hidden="true" />
                 <PhoneMockup
-                  eventName="Reunion Dinner"
-                  url="snaprooms.app/event/reunion-dinner"
+                  variant="party"
                   photos={PRIVATE_PARTY_PHOTOS}
                 />
               </div>

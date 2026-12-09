@@ -148,6 +148,23 @@ export function LandingPage({
                       </>
                     )}
                   </Button>
+
+                  {/* Plan bar: what Free covers and what paid costs, next to the CTA. */}
+                  <div className="mt-4 rounded-xl bg-secondary px-4 py-3 text-sm text-foreground">
+                    <p className="font-medium">{t.heroPlanBar}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {t.heroPlanBarNote}{' '}
+                      <a
+                        href={localizedPath(locale, '/pricing')}
+                        className="font-semibold text-foreground underline underline-offset-2 hover:text-accent-dark transition-colors"
+                        onClick={() => {
+                          trackEvent(EVENT_PRICING_LINK_CLICKED, { source: 'landing_hero_plan_bar', locale, location: 'landing_hero_plan_bar' })
+                        }}
+                      >
+                        {t.heroPlanBarLink}
+                      </a>
+                    </p>
+                  </div>
                 </div>
 
                 {/* Error messages with aria-live */}
@@ -204,24 +221,10 @@ export function LandingPage({
                 </div>
 
                 <p className="mt-4 text-xs font-normal text-muted-foreground">
-                  <span className="sm:hidden">
-                    {t.microcopy1}{' '}&middot;{' '}
-                    <a
-                      href={localizedPath(locale, '/pricing')}
-                      className="underline underline-offset-2 hover:text-foreground transition-colors"
-                      onClick={() => {
-                        trackEvent(EVENT_PRICING_LINK_CLICKED, { source: 'landing_hero_mobile', locale, location: 'landing_hero_microcopy' })
-                      }}
-                    >
-                      {t.viewPricing}
-                    </a>
-                  </span>
-                  <span className="hidden sm:inline">
-                    {t.microcopy1}{' '}&middot;{' '}
-                    <a href="/dashboard/login" className="underline underline-offset-2 hover:text-foreground transition-colors">
-                      {t.signInLink}
-                    </a>
-                  </span>
+                  {t.microcopy1}{' '}&middot;{' '}
+                  <a href="/dashboard/login" className="underline underline-offset-2 hover:text-foreground transition-colors">
+                    {t.signInLink}
+                  </a>
                 </p>
               </div>
             </div>

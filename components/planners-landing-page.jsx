@@ -148,8 +148,7 @@ export function PlannersLandingPage({ locale }) {
             <div className="reveal relative min-w-0 flex justify-center" style={{ transitionDelay: '100ms' }}>
               <div className="absolute -inset-8 rounded-full bg-primary/10 blur-3xl" aria-hidden="true" />
               <PhoneMockup
-                eventName="Q3 Product Launch"
-                url="snaprooms.app/event/q3-launch"
+                variant="planner"
                 photos={PLANNER_PHOTOS}
               />
             </div>
