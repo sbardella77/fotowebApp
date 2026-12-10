@@ -164,6 +164,8 @@ export default function AnalyticsPage() {
 function LiteAnalyticsContent({ overview, t, router }) {
   const eventsCount = overview?.eventsCount || 0
   const totalPhotos = overview?.totalPhotos || 0
+  // older API responses lack the field: fall back to the total
+  const activeEventsCount = overview?.activeEventsCount ?? eventsCount
   const avgPhotos = eventsCount > 0 ? Math.round(totalPhotos / eventsCount) : 0
 
   if (eventsCount === 0) {
@@ -188,7 +190,7 @@ function LiteAnalyticsContent({ overview, t, router }) {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <KpiCard icon={Camera} label={t.totalEvents || 'Total events'} value={eventsCount.toLocaleString()} />
         <KpiCard icon={ImagePlus} label={t.totalPhotosReceived || 'Photos received'} value={totalPhotos.toLocaleString()} />
-        <KpiCard icon={FolderOpen} label={t.activeEvents || 'Active events'} value={eventsCount.toLocaleString()} />
+        <KpiCard icon={FolderOpen} label={t.activeEvents || 'Active events'} value={activeEventsCount.toLocaleString()} />
         <KpiCard icon={BarChart4} label={t.avgPhotosPerEvent || 'Avg photos per event'} value={avgPhotos.toLocaleString()} />
       </div>
 
