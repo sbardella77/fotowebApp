@@ -29,6 +29,8 @@ describe('event-name placeholders use the same example couple as the mockups', a
     for (const value of [d.dashboard.roomNamePlaceholder, d.landing.roomNamePlaceholder, d.landing.finalPlaceholder, d.wedding.eventPlaceholder, d.wedding.finalPlaceholder]) {
       expect(value).toContain(couple)
       expect(value).not.toMatch(/Sarah|Mike/)
+      // must fit a 360px-wide phone input without being cut off
+      expect(value.length, value).toBeLessThanOrEqual(31)
     }
   })
 })
