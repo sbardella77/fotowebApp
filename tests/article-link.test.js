@@ -19,7 +19,8 @@ describe('in-body links to the guides', () => {
         expect(getArticleForTopic(locale, topic), `${locale} ${topic}`).toBe(expected)
       }
     }
-    expect(getArticleForTopic('de', 'guest-photos-guide')).toBeNull()
+    expect(getArticleForTopic('de', 'guest-photos-guide').slug).toBe('hochzeitsfotos-gaeste-sammeln')
+    expect(getArticleForTopic('fr', 'guest-photos-guide')).toBeNull()
   })
 
   it('ArticleLink renders nothing without an article and links within the locale', () => {

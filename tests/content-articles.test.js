@@ -69,6 +69,7 @@ describe('editorial articles', () => {
       es: '/es/guia-fotos-invitados-boda',
       it: '/it/guida-foto-invitati-matrimonio',
       en: '/en/wedding-guest-photos-guide',
+      de: '/de/hochzeitsfotos-gaeste-sammeln',
     })
   })
 
