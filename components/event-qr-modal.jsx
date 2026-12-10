@@ -525,7 +525,9 @@ export function EventQRModal({
         @media print {
           @page {
             size: A4 portrait;
-            margin: 10mm;
+            /* zero page margin: Chrome/Safari then drop their own header and
+               footer (date, page title, URL) from the printout */
+            margin: 0;
           }
 
           html,
@@ -545,7 +547,9 @@ export function EventQRModal({
             align-items: center;
             justify-content: center;
             width: 100%;
-            height: 270mm; /* A4 297mm minus the 2 x 10mm page margins, with slack */
+            box-sizing: border-box;
+            height: 287mm; /* A4 297mm with slack so it never spills onto a 2nd page */
+            padding: 10mm;
             overflow: hidden;
             break-inside: avoid;
             page-break-inside: avoid;
