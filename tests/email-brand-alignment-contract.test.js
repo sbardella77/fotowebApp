@@ -36,12 +36,13 @@ describe('customer-facing transactional emails carry no legacy gold branding', (
     expect(source).not.toContain('#d4a853')
   })
 
-  it('owner-routes.js email call sites use buildEmail from the shared layout helper (still English: password reset / access)', () => {
+  it('owner-routes.js password reset / access emails go through the localized builder, in the request locale', () => {
     const source = readComponent(ROUTE_PATH)
-    expect(source).toContain("import { buildEmail } from '@/lib/server/email/email-layout'")
-    const calls = source.match(/buildEmail\(\{[\s\S]*?\n\s*\}\)/g) || []
+    expect(source).not.toMatch(/buildEmail\(\{/)
+    expect(source).not.toContain("locale: 'en'")
+    const calls = source.match(/buildAccessLinkEmail\(\{.*\}\)/g) || []
     expect(calls.length).toBe(2)
-    calls.forEach((call) => expect(call).toContain("locale: 'en'"))
+    calls.forEach((call) => expect(call).toContain('locale: resolveRequestLocale(request)'))
   })
 
   it('event-creation emails (event-routes.js) go through the localized onboarding builders, which use the shared layout', () => {

@@ -46,3 +46,24 @@ describe('event-creation emails are localized', () => {
     expect(src).not.toContain("locale: 'en'")
   })
 })
+
+describe('password reset / access link email is localized', async () => {
+  const { buildAccessLinkEmail } = await import('@/lib/server/email/owner-onboarding-emails')
+  const actionUrl = `${appUrl}/dashboard/reset-password?token=x`
+
+  it.each(LOCALES)('%s: both purposes carry the link, the html lang and a non-English subject outside en', (locale) => {
+    for (const purpose of ['password_reset', 'setup_password']) {
+      const mail = buildAccessLinkEmail({ locale, purpose, actionUrl, appUrl })
+      expect(mail.html).toContain('reset-password?token=x')
+      expect(mail.html).toContain(`lang="${locale.split('-')[0]}"`)
+      expect(mail.text).toMatch(purpose === 'password_reset' ? /30/ : /24/)
+      if (locale !== 'en') expect(mail.subject).not.toMatch(/Reset your|Set your/)
+    }
+  })
+
+  it('Italian subjects, English fallback for unknown locales', () => {
+    expect(buildAccessLinkEmail({ locale: 'it', purpose: 'password_reset', actionUrl, appUrl }).subject).toBe('Reimposta la password di SnapRooms')
+    expect(buildAccessLinkEmail({ locale: 'it', purpose: 'setup_password', actionUrl, appUrl }).subject).toBe('Imposta la password di SnapRooms')
+    expect(buildAccessLinkEmail({ locale: 'xx', purpose: 'password_reset', actionUrl, appUrl }).subject).toBe('Reset your SnapRooms password')
+  })
+})
