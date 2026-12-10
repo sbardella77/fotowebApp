@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getPrismaClient } from '@/lib/server/prisma-client'
 import { verifyOwnerSessionToken } from '@/lib/server/owner-auth'
 import { resolveCanonicalOwner } from '@/lib/server/owner-resolution'
+import { countActiveEvents } from '@/lib/event-retention'
 
 export const dynamic = 'force-dynamic'
 
@@ -25,8 +26,12 @@ export async function GET(request) {
 
     const ownerId = owner.id
 
-    const [eventsCount, totalPhotos, premiumEvent] = await Promise.all([
-      prisma.event.count({ where: { ownerId } }),
+    const [events, totalPhotos, premiumEvent] = await Promise.all([
+      // Only the fields the retention rule needs, to tell active from expired
+      prisma.event.findMany({
+        where: { ownerId },
+        select: { createdAt: true, billingTier: true, vaultExtendedUntil: true, gracePeriodUntil: true, archiveLocked: true },
+      }),
       prisma.photo.count({
         where: {
           event: { ownerId },
@@ -38,6 +43,10 @@ export async function GET(request) {
       }),
     ])
 
+    const eventsCount = events.length
+    // Same rule as the dashboard's per-event "expired" state
+    const activeEventsCount = countActiveEvents(events, owner)
+
     const hasPremiumEvents = !!premiumEvent
     const hasWeddingPro = premiumEvent?.billingTier === 'wedding_pro'
     const hasProEvent = premiumEvent?.billingTier === 'pro_event'
@@ -45,6 +54,7 @@ export async function GET(request) {
     return NextResponse.json({
       plan: owner.plan || 'free',
       eventsCount,
+      activeEventsCount,
       totalPhotos,
       hasPremiumEvents,
       hasWeddingPro,
