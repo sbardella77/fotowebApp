@@ -134,6 +134,7 @@ export function PrivacyPage({ locale = 'en' }) {
                 <Bullet>{t.analyticsNoConsentNoData}</Bullet>
                 <Bullet>{t.analyticsServerSideNote}</Bullet>
                 <Bullet>{t.analyticsWithdrawal}</Bullet>
+                <Bullet>{t.analyticsVercelNote}</Bullet>
               </ul>
               <p className="mt-2 italic">{t.analyticsProcessorNote}</p>
               {GA4_ENABLED && <p className="mt-2">{getGa4Copy(locale).privacy}</p>}
