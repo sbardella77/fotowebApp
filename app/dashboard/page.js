@@ -75,6 +75,7 @@ import { EventCard } from './components/event-card'
 import { EventDetailPanel } from './components/event-detail-panel'
 import { DashboardPhotoCard } from './components/dashboard-photo-card'
 import { resolveEffectiveEventAccessState } from '@/lib/event-access'
+import { RoomMediaContext } from '@/components/room/room-media-context'
 import { resolveDashboardExperience } from '@/lib/dashboard-experience'
 import { resolveCreateRoomState } from '@/lib/create-room-state'
 import { safeFetchJson } from '@/lib/dashboard-data-helpers'
@@ -1812,7 +1813,14 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {qrEverOpened && <EventQRModal isOpen={qrOpen} onClose={() => setQrOpen(false)} event={qrEvent} />}
+      {qrEverOpened && (
+        // "Photos & videos" on the QR card only when this event accepts videos
+        <RoomMediaContext.Provider
+          value={Boolean(qrEvent) && !resolveEffectiveEventAccessState({ billingTier: qrEvent.billingTier, originalDownloadUnlocked: qrEvent.originalDownloadUnlocked, ownerPlan: plan }).isFree}
+        >
+          <EventQRModal isOpen={qrOpen} onClose={() => setQrOpen(false)} event={qrEvent} />
+        </RoomMediaContext.Provider>
+      )}
 
       {lightboxEverOpened && <PhotoLightbox
         onOpenChange={setLightboxOpen}
