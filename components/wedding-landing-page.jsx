@@ -230,6 +230,7 @@ export function WeddingLandingPage({ locale = 'en' }) {
             <HowItWorks t={t} />
           </div>
           <ArticleLink locale={locale} topic="guest-photos-guide" className="mt-10" />
+          <ArticleLink locale={locale} topic="wedshoots-comparison" className="mt-3" />
         </div>
       </section>
 
