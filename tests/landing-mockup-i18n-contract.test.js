@@ -19,3 +19,16 @@ describe('landing mockups have no hard-coded English labels', () => {
     expect(src).not.toMatch(/&apos;s Wedding/)
   })
 })
+
+describe('event-name placeholders use the same example couple as the mockups', async () => {
+  const { dictionaries } = await import('@/lib/i18n/dictionaries')
+  const { LOCALES } = await import('@/lib/i18n/config')
+  it.each(LOCALES)('%s', (locale) => {
+    const d = dictionaries[locale]
+    const couple = d.landing.mockupEventWedding
+    for (const value of [d.dashboard.roomNamePlaceholder, d.landing.roomNamePlaceholder, d.landing.finalPlaceholder, d.wedding.eventPlaceholder, d.wedding.finalPlaceholder]) {
+      expect(value).toContain(couple)
+      expect(value).not.toMatch(/Sarah|Mike/)
+    }
+  })
+})
