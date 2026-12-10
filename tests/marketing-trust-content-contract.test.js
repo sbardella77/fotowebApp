@@ -22,10 +22,6 @@ const REMOVED_OTHER_KEYS = ['testimonialQuote', 'testimonialAttribution']
 
 const PLACEHOLDER_NAMES = ['Sarah', 'Emily', 'James', 'Maria']
 
-// Legitimate, out-of-scope uses of "Sarah" as a generic example event name in
-// form-input placeholders (e.g. "Event name (e.g. Sarah's Wedding)") — unrelated
-// to the removed testimonials and must not trip this check.
-const EXEMPT_KEYS = new Set(['roomNamePlaceholder', 'finalPlaceholder', 'eventPlaceholder'])
 
 describe('placeholder testimonials are fully removed from markup (SEO P1.2b)', () => {
   it.each(Object.entries(TARGET_FILES))('%s component has no blockquote or aria-label="Testimonial"', (_key, relPath) => {
@@ -53,7 +49,6 @@ describe('placeholder testimonial dictionary keys no longer exist (SEO P1.2b)', 
     for (const ns of namespaces) {
       for (const [key, value] of Object.entries(dictionaries[locale][ns])) {
         if (typeof value !== 'string') continue
-        if (EXEMPT_KEYS.has(key)) continue
         for (const name of PLACEHOLDER_NAMES) {
           const wordBoundaryMatch = new RegExp(`\\b${name}\\b`).test(value)
           expect(
