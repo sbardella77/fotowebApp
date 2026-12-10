@@ -6,6 +6,7 @@ import { Ga4Provider } from '@/components/ga4-provider'
 import { GA4_ENABLED } from '@/lib/analytics/ga4-config'
 import { AnalyticsProvider } from '@/components/analytics-provider'
 import { CookieConsentBanner } from '@/components/cookie-consent-banner'
+import { VercelWebAnalytics } from '@/components/vercel-web-analytics'
 import { I18nProvider } from '@/components/i18n-provider'
 import { LocaleHtmlAttributes } from '@/components/locale-html-attributes'
 import { LOCALES, DEFAULT_LOCALE, LOCALE_COOKIE_NAME } from '@/lib/i18n/config'
@@ -90,6 +91,7 @@ async function App({ children }) {
           {GA4_ENABLED && <Suspense fallback={null}><Ga4Provider /></Suspense>}
           <CookieConsentBanner />
         </I18nProvider>
+        <VercelWebAnalytics />
       </body>
     </html>
   )
