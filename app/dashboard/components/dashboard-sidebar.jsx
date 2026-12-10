@@ -84,7 +84,7 @@ export function DashboardSidebar({
               className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground hover:bg-primary/5 hover:text-foreground transition-colors"
             >
               <BarChart3 className="h-4 w-4" />
-              {t.analyticsTitle ?? 'Analytics'}
+              {t.eventInsightsTitle ?? 'Event Insights'}
             </a>
           )}
           {showPricing && (

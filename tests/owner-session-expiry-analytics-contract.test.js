@@ -68,26 +68,7 @@ describe('C. Overview request: consume-check precedes normal handling', () => {
   })
 })
 
-// ─── D. Upsells 401 handling precedes normal failure handling ───────────────
-
-describe('D. Upsells request: consume-check precedes the "Request failed" throw', () => {
-  it('7: useAnalyticsData consumes onOwnerSessionFailure before constructing the generic Request-failed error', () => {
-    const body = extractFunctionBody(ANALYTICS_PAGE, 'function useAnalyticsData(days, enabled, consumeOwnerSessionFailure) {', '\n  return { data, loading, error }')
-    expect(body).not.toBe('')
-    const consumeIdx = body.indexOf('if (await consumeOwnerSessionFailure(response.status)) return')
-    const throwIdx = body.indexOf('throw new Error(`Request failed: ${response.status}`)')
-    expect(consumeIdx).toBeGreaterThan(-1)
-    expect(throwIdx).toBeGreaterThan(-1)
-    expect(consumeIdx).toBeLessThan(throwIdx)
-  })
-
-  it('8: useAnalyticsData receives consumeOwnerSessionFailure as a parameter (not a shared/global closure)', () => {
-    expect(ANALYTICS_PAGE).toContain('function useAnalyticsData(days, enabled, consumeOwnerSessionFailure) {')
-    expect(ANALYTICS_PAGE).toContain('useAnalyticsData(days, analyticsEnabled && auth.ok, consumeOwnerSessionFailure)')
-  })
-})
-
-// ─── Initial-auth race: overview/upsells must never fire before confirmed auth ─
+// ─── Initial-auth race: overview must never fire before confirmed auth ─
 
 describe('Initial-auth race prevention (STEP 7.7c.2)', () => {
   it('A1: the overview effect early-returns while auth.ok is not yet confirmed true', () => {
@@ -107,10 +88,6 @@ describe('Initial-auth race prevention (STEP 7.7c.2)', () => {
     expect(guardIdx).toBeGreaterThan(-1)
     expect(fetchIdx).toBeGreaterThan(-1)
     expect(guardIdx).toBeLessThan(fetchIdx)
-  })
-
-  it('B1: the upsells hook is enabled only when both analyticsEnabled AND auth.ok are true (explicit, not solely transitive)', () => {
-    expect(ANALYTICS_PAGE).toContain('useAnalyticsData(days, analyticsEnabled && auth.ok, consumeOwnerSessionFailure)')
   })
 
   it('E: the auth.ok gate itself performs no /owner/session fetch — it only reads existing state (no duplicated session call in the gating condition)', () => {
@@ -154,21 +131,6 @@ describe('F. Mid-session onExpired redirects WITH the sessionExpired marker, exa
   })
 })
 
-// ─── G. No raw "Request failed: 401" for a consumed Owner 401 ────────────────
-
-describe('G. Analytics can never render a raw "Request failed: 401" for a consumed Owner 401', () => {
-  it('12: the consume-check unconditionally returns before the request-failed Error can be constructed for any 401', () => {
-    // Structural guarantee: since consumeOwnerSessionFailure returns true for
-    // EVERY classified 401 (EXPIRED / SESSION_VALID / ALREADY_HANDLED — see
-    // lib/client/owner-session-expiry.js), and test 7 proves the consume
-    // check precedes the throw in source order with an unconditional
-    // `return`, a 401 can never reach `Request failed: ${response.status}`.
-    const body = extractFunctionBody(ANALYTICS_PAGE, 'function useAnalyticsData(days, enabled, consumeOwnerSessionFailure) {', '\n  return { data, loading, error }')
-    const consumeLine = body.match(/if \(await consumeOwnerSessionFailure\(response\.status\)\) return/)
-    expect(consumeLine).not.toBeNull()
-  })
-})
-
 // ─── H. No logout / cookie manipulation from Analytics ────────────────────────
 
 describe('H. Analytics never calls POST logout or manipulates the session cookie directly', () => {
@@ -193,5 +155,15 @@ describe('checkOwnerSessionStillValid is a pure verification primitive (no gate 
     expect(body).not.toBe('')
     expect(body).not.toContain('consumeOwnerSessionFailure')
     expect(body).not.toContain('sessionExpiryGateRef')
+  })
+})
+
+describe('customer analytics never shows the internal upsell-prompt metrics', () => {
+  it('the page does not call the upsells endpoint and the sidebar says "Event Insights"', () => {
+    expect(ANALYTICS_PAGE).not.toContain('/api/owner/analytics/upsells')
+    expect(ANALYTICS_PAGE).not.toContain('CompleteAnalyticsContent')
+    const sidebar = readFileSync(resolve(import.meta.dirname, '../app/dashboard/components/dashboard-sidebar.jsx'), 'utf8')
+    expect(sidebar).toContain('t.eventInsightsTitle')
+    expect(sidebar).not.toContain('t.analyticsTitle')
   })
 })
