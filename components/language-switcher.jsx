@@ -6,6 +6,7 @@ import { getMarketingLanguageLinks } from '@/lib/i18n/marketing-language-links'
 import { Globe, Check } from 'lucide-react'
 import { useLocale, useSetLocale } from '@/components/i18n-provider'
 import { LOCALES, LOCALE_LABELS } from '@/lib/i18n/config'
+import { rememberLocaleChoice } from '@/lib/i18n/locale-choice'
 import { trackEvent } from '@/lib/analytics/track-client'
 import { EVENT_LANGUAGE_SWITCHED } from '@/lib/analytics/events'
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover'
@@ -25,6 +26,7 @@ export function LanguageSwitcher({ className = '' }) {
       from_language: locale,
       to_language: newLocale,
     })
+    rememberLocaleChoice(newLocale)
     setLocale(newLocale)
     setOpen(false)
   }
@@ -61,6 +63,7 @@ export function LanguageSwitcher({ className = '' }) {
               onClick={() => {
                 if (languageLinks) {
                   if (l !== locale) trackEvent(EVENT_LANGUAGE_SWITCHED, { from_language: locale, to_language: l })
+                  rememberLocaleChoice(l)
                   setOpen(false)
                 } else {
                   handleSelect(l)

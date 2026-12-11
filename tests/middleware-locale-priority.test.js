@@ -1,13 +1,16 @@
 import { describe, it, expect } from 'vitest'
 import { NextRequest } from 'next/server'
 import { proxy as middleware } from '@/proxy'
-import { LOCALES, LOCALE_COOKIE_NAME } from '@/lib/i18n/config'
+import { LOCALES, LOCALE_COOKIE_NAME, LOCALE_CHOICE_COOKIE_NAME } from '@/lib/i18n/config'
 
-function makeRequest({ path = '/', acceptLanguage, country, cookieLocale } = {}) {
+function makeRequest({ path = '/', acceptLanguage, country, cookieLocale, choiceLocale } = {}) {
   const headers = {}
   if (acceptLanguage) headers['accept-language'] = acceptLanguage
   if (country) headers['x-vercel-ip-country'] = country
-  if (cookieLocale) headers['cookie'] = `${LOCALE_COOKIE_NAME}=${cookieLocale}`
+  const cookies = []
+  if (cookieLocale) cookies.push(`${LOCALE_COOKIE_NAME}=${cookieLocale}`)
+  if (choiceLocale) cookies.push(`${LOCALE_CHOICE_COOKIE_NAME}=${choiceLocale}`)
+  if (cookies.length) headers['cookie'] = cookies.join('; ')
 
   return new NextRequest(new URL(path, 'https://snaprooms.app'), { headers })
 }
@@ -18,33 +21,42 @@ function redirectedLocale(response) {
   return location.pathname.split('/')[1]
 }
 
-describe('middleware locale detection priority (GEO-TECH-002)', () => {
-  it('en-US browser language overrides DE geo-IP', () => {
-    const request = makeRequest({ acceptLanguage: 'en-US,en;q=0.9', country: 'DE' })
-    const response = middleware(request)
+describe('root locale follows the visitor country, English when we lack its language', () => {
+  it('Germany opens in German even with an Italian browser', () => {
+    const response = middleware(makeRequest({ acceptLanguage: 'it-IT,it;q=0.9', country: 'DE' }))
+    expect(redirectedLocale(response)).toBe('de')
+  })
+
+  it('Germany opens in German even when the last page visited was Italian (NEXT_LOCALE=it)', () => {
+    const response = middleware(makeRequest({ cookieLocale: 'it', acceptLanguage: 'it-IT', country: 'DE' }))
+    expect(redirectedLocale(response)).toBe('de')
+  })
+
+  it.each([['IT', 'it'], ['AT', 'de'], ['CH', 'de'], ['FR', 'fr'], ['ES', 'es'], ['MX', 'es'], ['BR', 'pt-BR'], ['PT', 'pt-BR'], ['US', 'en'], ['GB', 'en']])(
+    'country %s opens in %s',
+    (country, locale) => {
+      expect(redirectedLocale(middleware(makeRequest({ acceptLanguage: 'ja-JP', country })))).toBe(locale)
+    }
+  )
+
+  it.each(['NL', 'PL', 'JP', 'SE'])('country %s (no SnapRooms language) opens in English, whatever the browser says', (country) => {
+    const response = middleware(makeRequest({ acceptLanguage: 'it-IT,de;q=0.8', country }))
     expect(redirectedLocale(response)).toBe('en')
   })
 
-  it('de-DE browser language overrides US geo-IP', () => {
-    const request = makeRequest({ acceptLanguage: 'de-DE,de;q=0.9', country: 'US' })
-    const response = middleware(request)
-    expect(redirectedLocale(response)).toBe('de')
-  })
-
-  it('a valid locale cookie wins over both browser language and geo-IP', () => {
-    const request = makeRequest({
-      cookieLocale: 'it',
-      acceptLanguage: 'en-US,en;q=0.9',
-      country: 'DE',
-    })
-    const response = middleware(request)
+  it('a language picked in the switcher wins over the country', () => {
+    const response = middleware(makeRequest({ choiceLocale: 'it', country: 'DE', acceptLanguage: 'de-DE' }))
     expect(redirectedLocale(response)).toBe('it')
   })
 
-  it('an unsupported browser language falls back to geo-IP', () => {
-    const request = makeRequest({ acceptLanguage: 'ja-JP,ja;q=0.9', country: 'DE' })
-    const response = middleware(request)
-    expect(redirectedLocale(response)).toBe('de')
+  it('an invalid switcher cookie is ignored', () => {
+    const response = middleware(makeRequest({ choiceLocale: 'xx', country: 'FR' }))
+    expect(redirectedLocale(response)).toBe('fr')
+  })
+
+  it('without a country, the browser language decides', () => {
+    expect(redirectedLocale(middleware(makeRequest({ acceptLanguage: 'de-DE,de;q=0.9' })))).toBe('de')
+    expect(redirectedLocale(middleware(makeRequest({ acceptLanguage: 'it-IT', country: 'XX' })))).toBe('it')
   })
 
   it('missing Accept-Language and unresolvable geo-IP falls back to the default locale', () => {
@@ -95,5 +107,14 @@ describe('middleware locale detection priority (GEO-TECH-002)', () => {
     const response = middleware(request)
     expect(response.status).not.toBe(307)
     expect(response.headers.get('location')).toBeNull()
+  })
+})
+
+describe('the language switcher records an explicit choice', async () => {
+  const { readFileSync } = await import('fs')
+  const { resolve } = await import('path')
+  it('both switcher paths (link and in-app) call rememberLocaleChoice', () => {
+    const src = readFileSync(resolve(import.meta.dirname, '../components/language-switcher.jsx'), 'utf8')
+    expect(src.match(/rememberLocaleChoice\(/g)?.length).toBe(2)
   })
 })
