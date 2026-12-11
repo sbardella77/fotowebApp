@@ -4,6 +4,8 @@ import {
   LOCALES,
   DEFAULT_LOCALE,
   LOCALE_COOKIE_NAME,
+  LOCALE_CHOICE_COOKIE_NAME,
+  COUNTRY_LOCALES,
   LOCALIZED_PUBLIC_PATHS,
   PRIVATE_PATH_PREFIXES,
 } from '@/lib/i18n/config'
@@ -120,15 +122,23 @@ export function proxy(request) {
 }
 
 function detectLocale(request) {
-  // 1. Cookie preference
-  const cookie = request.cookies.get(LOCALE_COOKIE_NAME)
-  if (cookie?.value && LOCALES.includes(cookie.value)) {
-    return cookie.value
+  // 1. A language the visitor picked in the switcher.
+  const choice = request.cookies.get(LOCALE_CHOICE_COOKIE_NAME)?.value
+  if (choice && LOCALES.includes(choice)) return choice
+
+  // 2. The visitor's country: its language when we have it, otherwise
+  // English. Browser language and the last-visited-page cookie are not
+  // consulted when the country is known.
+  const country = (
+    request.headers.get('x-vercel-ip-country') ||
+    request.headers.get('cf-ipcountry') ||
+    ''
+  ).toUpperCase()
+  if (/^[A-Z]{2}$/.test(country) && country !== 'XX') {
+    return COUNTRY_LOCALES[country] || DEFAULT_LOCALE
   }
 
-  // 2. Accept-Language header — an explicit, user-authored preference takes
-  // priority over geo-IP, which only approximates language from network
-  // location and can be wrong for travelers, VPNs, and multilingual countries.
+  // 3. No country (local dev, unknown network): browser language.
   const acceptLanguage = request.headers.get('accept-language')
   if (acceptLanguage) {
     const languages = acceptLanguage
@@ -148,13 +158,6 @@ function detectLocale(request) {
     }
   }
 
-  // 3. Geo-location (country-based) — fallback when no supported
-  // Accept-Language preference is present.
-  const countryLocale = detectLocaleFromCountry(request)
-  if (countryLocale) {
-    return countryLocale
-  }
-
   // 4. Default fallback
   return DEFAULT_LOCALE
 }
@@ -172,31 +175,6 @@ function matchAcceptLanguageCode(code) {
 
   const primary = code.split('-')[0]
   return LOCALES.find((l) => l.toLowerCase().split('-')[0] === primary) || null
-}
-
-function detectLocaleFromCountry(request) {
-  const country =
-    request.headers.get('x-vercel-ip-country') ||
-    request.headers.get('cf-ipcountry') ||
-    ''
-
-  const countryToLocale = {
-    IT: 'it',
-    DE: 'de',
-    AT: 'de',
-    CH: 'de',
-    FR: 'fr',
-    ES: 'es',
-    US: 'en',
-    GB: 'en',
-    IE: 'en',
-    AU: 'en',
-    CA: 'en',
-    BR: 'pt-BR',
-    PT: 'pt-BR',
-  }
-
-  return countryToLocale[country.toUpperCase()] || null
 }
 
 export const config = {
