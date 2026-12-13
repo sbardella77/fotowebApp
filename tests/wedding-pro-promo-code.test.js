@@ -137,6 +137,17 @@ describe('pricing page promo banner', async () => {
     expect(t.promoBannerTitle).toContain('{percent}')
     expect(t.promoBannerTitle).toContain('Wedding Pro')
     expect(t.promoBannerBody).toContain('{code}')
+    expect(t.promoCardBadge).toContain('{percent}')
+    expect(t.promoCardBadge).toContain('{code}')
+  })
+
+  it('the Wedding Pro card (and only it) shows the struck-through and discounted price', () => {
+    const ui = readFileSync(resolve(import.meta.dirname, '../components/pricing-page.jsx'), 'utf8')
+    expect(ui).toContain("tier.id !== 'wedding-pro'")
+    expect(ui).toContain('data-testid="promo-original-price"')
+    expect(ui).toContain('data-testid="promo-discounted-price"')
+    expect(ui).toContain('data-testid="promo-card-badge"')
+    expect(ui).toMatch(/isHighlighted=\{tier\.id === highlightPlan\} promo=\{promo\}/)
   })
 
   it('reads the percentage from the coupon (old and new Stripe shapes) and rejects invalid coupons', async () => {

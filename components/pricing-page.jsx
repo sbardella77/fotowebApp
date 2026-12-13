@@ -26,6 +26,7 @@ import { MarketingFooter } from '@/components/marketing-footer'
 import { trackEvent, trackPageView } from '@/lib/analytics/track-client'
 import { EVENT_LANDING_VIEW } from '@/lib/analytics/events'
 import { useTranslations, useLocale, useCurrency } from '@/components/i18n-provider'
+import { PRICE_AMOUNTS, formatAmount } from '@/lib/currency'
 import { localizedPath } from '@/lib/i18n/config'
 import { SectionHeader } from '@/components/marketing/section-header'
 import { TrustStrip } from '@/components/marketing/trust-strip'
@@ -292,6 +293,15 @@ function tierPrice(t, price, tier, annual = false) {
   return tier.price === 'Custom' ? t.businessPrice : tier.price
 }
 
+// Codes only apply to Wedding Pro (the Stripe coupon is restricted to that
+// product and checkout only accepts codes there), so only its card shows
+// the discounted price.
+function promoPrice(tier, promo, currency, locale) {
+  if (!promo?.percentOff || tier.id !== 'wedding-pro') return null
+  const amount = Math.round(PRICE_AMOUNTS[tier.priceKey] * (100 - promo.percentOff)) / 100
+  return formatAmount(amount, currency, locale)
+}
+
 function translateFeatureValue(t, value) {
   if (value === 'Multiple') return t.multiple
   if (value === 'Dedicated') return t.dedicated
@@ -305,9 +315,10 @@ function translateFeatureValue(t, value) {
   return value
 }
 
-function TierCard({ tier, index, delayOffset = 0, isHighlighted = false, billingInterval = null }) {
+function TierCard({ tier, index, delayOffset = 0, isHighlighted = false, billingInterval = null, promo = null }) {
   const t = useTranslations('pricing')
-  const { price } = useCurrency()
+  const { price, currency } = useCurrency()
+  const locale = useLocale()
   const [isAnnual, setIsAnnual] = useState(tier.id === 'professional' && billingInterval === 'annual')
 
   const displayName = translateTierName(t, tier)
@@ -315,6 +326,7 @@ function TierCard({ tier, index, delayOffset = 0, isHighlighted = false, billing
   const displayDescription = translateTierDescription(t, tier)
   const isProfessional = tier.id === 'professional'
   const displayPrice = tierPrice(t, price, tier, isProfessional && isAnnual)
+  const discountedPrice = promoPrice(tier, promo, currency, locale)
   const displayInterval = isProfessional && isAnnual ? t.perYear : translateInterval(t, tier.interval)
   const displayBadge = isProfessional && isAnnual
     ? t[tier.annualBadgeKey]
@@ -360,10 +372,24 @@ function TierCard({ tier, index, delayOffset = 0, isHighlighted = false, billing
         <h3 className="mt-2 font-display text-lg font-bold text-foreground">{displayName}</h3>
       </div>
 
-      <div className="mt-4 flex items-baseline gap-1">
-        <span className="font-display text-3xl font-bold text-foreground">{displayPrice}</span>
+      <div className="mt-4 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+        {discountedPrice ? (
+          <>
+            <span className="font-display text-xl font-semibold text-muted-foreground line-through" data-testid="promo-original-price">{displayPrice}</span>
+            <span className="font-display text-3xl font-bold text-foreground" data-testid="promo-discounted-price">{discountedPrice}</span>
+          </>
+        ) : (
+          <span className="font-display text-3xl font-bold text-foreground">{displayPrice}</span>
+        )}
         {displayInterval && <span className="text-sm text-muted-foreground">{displayInterval}</span>}
       </div>
+
+      {discountedPrice && (
+        <span className="mt-2 inline-flex items-center gap-1.5 self-start rounded-full bg-primary px-2.5 py-1 text-xs font-semibold text-black" data-testid="promo-card-badge">
+          <Tag className="h-3.5 w-3.5" aria-hidden="true" />
+          {t.promoCardBadge.replace('{percent}', String(promo.percentOff)).replace('{code}', promo.code)}
+        </span>
+      )}
 
       {tier.secondaryPrice && !isAnnual && (
         <p className="mt-1 text-xs text-muted-foreground">
@@ -458,7 +484,7 @@ function TierCard({ tier, index, delayOffset = 0, isHighlighted = false, billing
 
 export function PricingPage({ fromDashboard, highlightPlan, eventSlug, billingInterval = null, promo = null }) {
   const t = useTranslations('pricing')
-  const { price } = useCurrency()
+  const { price, currency } = useCurrency()
   const tCommon = useTranslations('common')
   const tLanding = useTranslations('landing')
   const tMeta = useTranslations('meta')
@@ -607,7 +633,7 @@ export function PricingPage({ fromDashboard, highlightPlan, eventSlug, billingIn
 
                 <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                   {eventTiers.map((tier, i) => (
-                    <TierCard key={tier.id} tier={tier} index={i} isHighlighted={tier.id === highlightPlan} />
+                    <TierCard key={tier.id} tier={tier} index={i} isHighlighted={tier.id === highlightPlan} promo={promo} />
                   ))}
                 </div>
               </TabsContent>
@@ -745,7 +771,14 @@ export function PricingPage({ fromDashboard, highlightPlan, eventSlug, billingIn
                     <span className="flex flex-1 items-center justify-between pr-3">
                       <span className="font-display text-base font-bold text-foreground">{translateTierName(t, tier)}</span>
                       <span className="text-right">
-                        <span className="font-display text-lg font-bold text-foreground">{tierPrice(t, price, tier)}</span>
+                        {promoPrice(tier, promo, currency, locale) ? (
+                          <>
+                            <span className="mr-1.5 text-sm text-muted-foreground line-through">{tierPrice(t, price, tier)}</span>
+                            <span className="font-display text-lg font-bold text-foreground">{promoPrice(tier, promo, currency, locale)}</span>
+                          </>
+                        ) : (
+                          <span className="font-display text-lg font-bold text-foreground">{tierPrice(t, price, tier)}</span>
+                        )}
                         {tier.interval && (
                           <span className="block text-xs font-normal text-muted-foreground">{translateInterval(t, tier.interval)}</span>
                         )}
