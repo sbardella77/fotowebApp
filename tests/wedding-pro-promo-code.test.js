@@ -124,3 +124,37 @@ describe('?promo= links remember the code', () => {
     expect(visit('/it/pricing').cookies.get(PROMO_COOKIE_NAME)).toBeUndefined()
   })
 })
+
+describe('pricing page promo banner', async () => {
+  const { readFileSync } = await import('fs')
+  const { resolve } = await import('path')
+  const { getDictionary } = await import('@/lib/i18n/utils')
+  const { LOCALES } = await import('@/lib/i18n/config')
+  const { findActivePromotion } = await import('@/lib/promo-code')
+
+  it.each(LOCALES)('%s has banner copy with the {percent} and {code} slots', (locale) => {
+    const t = getDictionary(locale).pricing
+    expect(t.promoBannerTitle).toContain('{percent}')
+    expect(t.promoBannerTitle).toContain('Wedding Pro')
+    expect(t.promoBannerBody).toContain('{code}')
+  })
+
+  it('reads the percentage from the coupon (old and new Stripe shapes) and rejects invalid coupons', async () => {
+    const make = (promo, coupon) => ({
+      promotionCodes: { list: vi.fn().mockResolvedValue({ data: [promo] }) },
+      coupons: { retrieve: vi.fn().mockResolvedValue(coupon) },
+    })
+    expect(await findActivePromotion(make({ id: 'p1', coupon: { percent_off: 15, valid: true } }), 'wedding15'))
+      .toEqual({ id: 'p1', code: 'WEDDING15', percentOff: 15 })
+    expect((await findActivePromotion(make({ id: 'p2', promotion: { coupon: 'c1' } }, { percent_off: 15, valid: true }), 'WEDDING15')).percentOff).toBe(15)
+    expect(await findActivePromotion(make({ id: 'p3', coupon: { percent_off: 15, valid: false } }), 'WEDDING15')).toBeNull()
+  })
+
+  it('the page only renders the banner for a Stripe-confirmed code', () => {
+    const page = readFileSync(resolve(import.meta.dirname, '../app/[locale]/pricing/page.js'), 'utf8')
+    expect(page).toContain('findActivePromotion(getStripe(), raw)')
+    expect(page).toContain('promo={promo}')
+    const ui = readFileSync(resolve(import.meta.dirname, '../components/pricing-page.jsx'), 'utf8')
+    expect(ui).toMatch(/\{promo && \(/)
+  })
+})
