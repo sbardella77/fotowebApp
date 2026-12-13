@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { PROMO_COOKIE_NAME } from '@/lib/promo-code'
 import { GA4_ENABLED } from '@/lib/analytics/ga4-config'
 import {
   LOCALES,
@@ -47,7 +48,32 @@ export function buildCsp(nonce) {
  *   Server Components via the x-nonce request header and echoed back in the
  *   Content-Security-Policy response header.
  */
+/**
+ * A shared link like /it/pricing?promo=WEDDING15 remembers the code for 30
+ * days, so it survives sign-up and room creation and is applied at the
+ * Wedding Pro checkout (see app/api/stripe/checkout-session). Whether the
+ * code is real is checked against Stripe there, never here.
+ */
+function withPromoCookie(request, response) {
+  const raw = request.nextUrl.searchParams.get('promo')
+  if (!raw || !response?.cookies) return response
+  const code = raw.trim().toUpperCase()
+  if (!/^[A-Z0-9]{3,40}$/.test(code)) return response
+  response.cookies.set(PROMO_COOKIE_NAME, code, {
+    path: '/',
+    maxAge: 60 * 60 * 24 * 30,
+    sameSite: 'lax',
+    httpOnly: true,
+    secure: request.nextUrl.protocol === 'https:',
+  })
+  return response
+}
+
 export function proxy(request) {
+  return withPromoCookie(request, routeRequest(request))
+}
+
+function routeRequest(request) {
   const { pathname } = request.nextUrl
 
   // Skip static files and Next.js internals — not HTML, no nonce/CSP needed.
