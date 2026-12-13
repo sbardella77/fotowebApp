@@ -9,6 +9,22 @@ import { getMarketingPageGraph } from '@/lib/structured-data/page-graph'
 import { collectFaqPairs } from '@/lib/structured-data/faq'
 import { withSocialMetadata } from '@/lib/seo/social-metadata'
 import { getRequestCurrency } from '@/lib/server/request-currency'
+import { cookies } from 'next/headers'
+import { getStripe } from '@/lib/server/stripe'
+import { PROMO_COOKIE_NAME, findActivePromotion } from '@/lib/promo-code'
+
+// Banner only for a code Stripe confirms as active and percent-based; any
+// failure (no key, network, unknown code) simply shows no banner.
+async function resolvePromoBanner(searchParams) {
+  const raw = searchParams?.promo || (await cookies()).get(PROMO_COOKIE_NAME)?.value
+  if (!raw) return null
+  try {
+    const promo = await findActivePromotion(getStripe(), raw)
+    return promo?.percentOff ? { code: promo.code, percentOff: promo.percentOff } : null
+  } catch {
+    return null
+  }
+}
 
 export async function generateMetadata(props) {
   const params = await props.params
@@ -47,6 +63,7 @@ export default async function Pricing(props) {
   // Visible FAQ answers quote prices in the visitor currency; the FAQPage
   // schema must say the same.
   const t = getDictionary(locale, await getRequestCurrency())
+  const promo = await resolvePromoBanner(searchParams)
   const graph = getMarketingPageGraph({
     locale,
     path: '/pricing',
@@ -58,7 +75,7 @@ export default async function Pricing(props) {
   return (
     <I18nNamespaces locale={locale} names={['common', 'landing', 'meta', 'pricing']}>
       <JsonLd data={graph} />
-      <PricingPage locale={locale} fromDashboard={fromDashboard} highlightPlan={highlightPlan} eventSlug={eventSlug} billingInterval={billingInterval} />
+      <PricingPage locale={locale} fromDashboard={fromDashboard} highlightPlan={highlightPlan} eventSlug={eventSlug} billingInterval={billingInterval} promo={promo} />
     </I18nNamespaces>
   )
 }

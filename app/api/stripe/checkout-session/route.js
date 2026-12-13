@@ -15,6 +15,7 @@ import {
 import { sendOpsAlert } from '@/lib/server/ops-alerts'
 import { serializeProviderError, redactMessage } from '@/lib/server/safe-log'
 import { resolveCheckoutCurrency } from '@/lib/server/checkout-currency'
+import { PROMO_COOKIE_NAME, findActivePromotionCodeId } from '@/lib/promo-code'
 
 export const dynamic = 'force-dynamic'
 
@@ -308,6 +309,19 @@ export async function POST(request) {
       },
     }
 
+    // Wedding Pro checkout accepts promotion codes. A code from a shared
+    // ?promo= link (cookie) is pre-applied when Stripe says it is active;
+    // otherwise Stripe's "Add promotion code" field is shown. Which codes
+    // work, for which product and until when, is decided in Stripe (coupon
+    // applies_to + promotion code expiry), not here. Stripe does not allow
+    // both options on one session.
+    let appliedPromotionCodeId = null
+    if (intent === 'wedding_pro') {
+      appliedPromotionCodeId = await findActivePromotionCodeId(stripe, request.cookies.get(PROMO_COOKIE_NAME)?.value)
+      if (appliedPromotionCodeId) sessionConfig.discounts = [{ promotion_code: appliedPromotionCodeId }]
+      else sessionConfig.allow_promotion_codes = true
+    }
+
     if (mode === 'subscription') {
       sessionConfig.subscription_data = {
         metadata: {
@@ -320,7 +334,18 @@ export async function POST(request) {
 
     let session
     try {
-      session = await stripe.checkout.sessions.create(sessionConfig)
+      try {
+        session = await stripe.checkout.sessions.create(sessionConfig)
+      } catch (discountError) {
+        // A pre-applied code Stripe refuses for this purchase (wrong product,
+        // first-order only, …) must not block the sale: retry with the
+        // manual code field instead.
+        if (!appliedPromotionCodeId) throw discountError
+        console.warn(`${logPrefix} Pre-applied promotion code refused, retrying without it:`, redactMessage(discountError?.message || ''))
+        delete sessionConfig.discounts
+        sessionConfig.allow_promotion_codes = true
+        session = await stripe.checkout.sessions.create(sessionConfig)
+      }
 
       if (extraFreeEventCheckout) {
         await prisma.extraFreeEventCheckout.update({

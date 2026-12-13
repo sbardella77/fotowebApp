@@ -18,6 +18,7 @@ import {
   PartyPopper,
   Zap,
   QrCode,
+  Tag,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { MarketingNav } from '@/components/marketing-nav'
@@ -455,7 +456,7 @@ function TierCard({ tier, index, delayOffset = 0, isHighlighted = false, billing
   )
 }
 
-export function PricingPage({ fromDashboard, highlightPlan, eventSlug, billingInterval = null }) {
+export function PricingPage({ fromDashboard, highlightPlan, eventSlug, billingInterval = null, promo = null }) {
   const t = useTranslations('pricing')
   const { price } = useCurrency()
   const tCommon = useTranslations('common')
@@ -524,6 +525,19 @@ export function PricingPage({ fromDashboard, highlightPlan, eventSlug, billingIn
             <p className="mx-auto mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
               {t.heroSubtitle}
             </p>
+            {promo && (
+              <div
+                role="status"
+                data-testid="promo-banner"
+                className="mx-auto mt-6 flex max-w-xl items-start gap-3 rounded-2xl border border-primary/40 bg-primary/10 px-4 py-3 text-left"
+              >
+                <Tag className="mt-0.5 h-4 w-4 shrink-0 text-accent-dark" aria-hidden="true" />
+                <p className="text-sm text-foreground">
+                  <span className="font-semibold">{t.promoBannerTitle.replace('{percent}', String(promo.percentOff))}</span>{' '}
+                  <span className="text-muted-foreground">{t.promoBannerBody.replace('{code}', promo.code)}</span>
+                </p>
+              </div>
+            )}
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3 text-sm text-muted-foreground">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1">
                 <Calendar className="h-3.5 w-3.5 text-primary" />
