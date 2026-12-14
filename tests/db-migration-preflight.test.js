@@ -95,7 +95,7 @@ describe('C. wrong environment/hostname → FAIL', () => {
   })
 
   it('fails closed when DIRECT_URL is actually a pooled connection, even on the correct branch', async () => {
-    const pooledUrl = `postgresql://neondb_owner:secretpass@${PREVIEW_HOST.replace('.c-6', '-pooler.c-6')}:5432/neondb`
+    const pooledUrl = `postgresql://neondb_owner:secretpass@${PREVIEW_HOST.replace(/^([^.]+)\./, '$1-pooler.')}:5432/neondb`
     const connect = makeConnect({ identity: null, ownership: [] })
 
     const result = await runPreflight({ env: 'preview', directUrl: pooledUrl, connect })

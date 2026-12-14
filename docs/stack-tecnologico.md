@@ -183,7 +183,7 @@ Tutti i cron sono protetti da `CRON_SECRET`.
 | Ambiente | Dove | Note |
 |---|---|---|
 | **Produzione** | `snaprooms.app` (Vercel, `fra1`) | Neon branch di produzione, Mux di produzione, Stripe live |
-| **Anteprima** | un URL Vercel per ogni PR | Neon branch di sviluppo, Mux di anteprima, Stripe test, Sentry `preview` |
+| **Anteprima** | un URL Vercel per ogni PR | Neon branch `preview` (fotoApp-eu, Francoforte), Mux di anteprima, Stripe test, Sentry `preview` |
 | **Locale** | `npm run dev` (porta 3000) | Le variabili arrivano da `.env` locale; Turbopack di default |
 
 ---
