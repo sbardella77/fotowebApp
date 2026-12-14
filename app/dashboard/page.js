@@ -1028,7 +1028,7 @@ export default function DashboardPage() {
   const downloadPrivateAsset = (asset) => {
     trackEvent(EVENT_PRIVATE_DELIVERY_DOWNLOADED, { room_slug: selectedEvent?.slug, asset_id: asset.id, file_size: asset.size })
     const link = document.createElement('a')
-    link.href = asset.url
+    link.href = asset.downloadUrl
     link.download = asset.originalName
     link.click()
   }
