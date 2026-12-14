@@ -40,16 +40,10 @@ describe('route.js static regression — loginOwner sessionVersion fix', () => {
     expect(loginOwnerSrc).toMatch(/const owner = await findOwnerByEmailWithPassword\([\s\S]*?setOwnerSessionCookie\(response, owner\)/)
   })
 
-  it('management-token branch resolves the canonical owner before issuing a session', () => {
-    expect(loginOwnerSrc).toMatch(/const owner = await resolveCanonicalOwner\(email\)/)
+  it('has no management-token login branch any more (retired 2026-12-14)', () => {
+    expect(loginOwnerSrc).not.toMatch(/verifyManagementToken|body\?\.token/)
+    expect(loginOwnerSrc).toContain("return jsonPrivate({ error: 'Password is required' }, 400)")
     expect(loginOwnerSrc).toMatch(/setOwnerSessionCookie\(response, owner\)/)
-  })
-
-  it('management-token branch refuses to authenticate when no owner can be resolved', () => {
-    // resolveCanonicalOwner(email) returns null when Prisma is unavailable or
-    // when no Owner row exists for this email — in either case the endpoint
-    // must not report authenticated:true or set an unverifiable cookie.
-    expect(loginOwnerSrc).toMatch(/if \(!owner\) \{[\s\S]*?return jsonPrivate\(\{ error:[^}]*\}, 503\)/)
     expect(loginOwnerSrc).not.toMatch(/owner \|\| email/)
   })
 })

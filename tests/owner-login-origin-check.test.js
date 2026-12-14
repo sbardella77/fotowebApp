@@ -1,5 +1,4 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { generateManagementToken, hashManagementToken } from '@/lib/server/management-token'
 
 // Regression coverage for the login-CSRF finding: POST /api/owner/session and
 // POST /api/owner/login used to accept requests from any Origin, letting a
@@ -127,32 +126,6 @@ describe('POST /api/owner/session — origin check', () => {
     expect(response.headers.get('set-cookie')).toBeNull()
     expect(findOwnerByEmailWithPassword).not.toHaveBeenCalled()
     expect(resolveCanonicalOwner).not.toHaveBeenCalled()
-  })
-
-  // D. management token valido ma Origin malevolo → 403, mai verificato
-  it('D: rejects a malicious Origin even with a valid management token, before verifying it', async () => {
-    const managementToken = generateManagementToken()
-    const managementTokenHash = hashManagementToken(managementToken)
-
-    const { getGalleryRepository } = await import('@/lib/server/gallery-repository')
-    const getEventBySlug = vi.fn().mockResolvedValue({ slug: EVENT_SLUG, managementTokenHash })
-    getGalleryRepository.mockResolvedValue({
-      listEventsByOwnerEmail: vi.fn().mockResolvedValue([{ slug: EVENT_SLUG }]),
-      getEventBySlug,
-    })
-
-    const { POST } = await import('./helpers/next-api-router')
-    const response = await POST(
-      makeRequest({ email: OWNER_EMAIL, token: managementToken }, { origin: EVIL_ORIGIN }),
-      { params: { path: ['owner', 'session'] } },
-    )
-    const body = await response.json()
-
-    expect(response.status).toBe(403)
-    expect(body.code).toBe('origin_not_allowed')
-    // The origin check must short-circuit before any management-token verification.
-    expect(getEventBySlug).not.toHaveBeenCalled()
-    expect(response.headers.get('set-cookie')).toBeNull()
   })
 })
 
