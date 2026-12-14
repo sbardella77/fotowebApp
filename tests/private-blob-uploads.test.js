@@ -26,6 +26,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   delete process.env.PRIVATE_BLOB_READ_WRITE_TOKEN
   delete process.env.PRIVATE_BLOB_PREVIEW_READ_WRITE_TOKEN
+  delete process.env.PRIVATE_BLOB_PREVEIW_READ_WRITE_TOKEN
   delete process.env.VERCEL_ENV
 })
 
@@ -51,6 +52,20 @@ describe('each environment uses only its own private store', () => {
     expect(getPrivateBlobToken()).toBeNull()
     process.env.PRIVATE_BLOB_PREVIEW_READ_WRITE_TOKEN = 'preview-token'
     expect(getPrivateBlobToken()).toBe('preview-token')
+  })
+
+  it('preview accepts the connected PRIVATE_BLOB_PREVEIW_ spelling, the correct one first', () => {
+    process.env.VERCEL_ENV = 'preview'
+    process.env.PRIVATE_BLOB_PREVEIW_READ_WRITE_TOKEN = 'typo-token'
+    expect(getPrivateBlobToken()).toBe('typo-token')
+    process.env.PRIVATE_BLOB_PREVIEW_READ_WRITE_TOKEN = 'preview-token'
+    expect(getPrivateBlobToken()).toBe('preview-token')
+  })
+
+  it('production never reads the preview spellings', () => {
+    process.env.VERCEL_ENV = 'production'
+    process.env.PRIVATE_BLOB_PREVEIW_READ_WRITE_TOKEN = 'typo-token'
+    expect(getPrivateBlobToken()).toBeNull()
   })
 
   it('local development may use either, preview first', () => {
