@@ -128,12 +128,22 @@ describe('normalizePhotoRecord — guestSafe url resolution (Guest EXIF Safe Del
     expect(dto.url).toBeNull()
   })
 
-  it('guestSafe: false preserves the original url regardless of status (owner/admin-authenticated path only)', () => {
+  it('guestSafe: false (owner/admin view) never exposes the original storage url', () => {
     for (const status of ['LEGACY_UNVERIFIED', 'PENDING', 'READY', 'FAILED']) {
-      const raw = makeRawPhoto({ displayDerivativeStatus: status })
+      const raw = makeRawPhoto({ id: 'photo-x', displayDerivativeStatus: status })
       const dto = normalizePhotoRecord(raw, { guestSafe: false })
-      expect(dto.url).toBe(raw.url)
+      expect(dto.url).not.toBe(raw.url)
+      expect(dto.url).toBe(
+        status === 'READY'
+          ? `${VALID_DERIVATIVE_ORIGIN}/derivatives/display-v1/photo-x.jpg`
+          : '/api/media/photos/photo-x/original',
+      )
     }
+  })
+
+  it('internal: true keeps the original url (server-side storage operations only)', () => {
+    const raw = makeRawPhoto({ displayDerivativeStatus: 'READY' })
+    expect(normalizePhotoRecord(raw, { internal: true }).url).toBe(raw.url)
   })
 
   it('never exposes displayDerivativeStatus even when guestSafe: false', () => {
@@ -177,7 +187,7 @@ describe('normalizeEventRecord — photo list DTO', () => {
     }
   })
 
-  it('guestSafe: false (owner-authenticated path) preserves original urls for every status', () => {
+  it('guestSafe: false (owner-authenticated path) uses the derivative or the authenticated media route', () => {
     const event = { id: 'event-1', slug: 'wedding-2026', createdAt: new Date(), updatedAt: new Date() }
     const photos = [
       makeRawPhoto({ id: 'p-ready', displayDerivativeStatus: 'READY' }),
@@ -187,7 +197,7 @@ describe('normalizeEventRecord — photo list DTO', () => {
     const dto = normalizeEventRecord({ event, photos, guestSafe: false })
 
     const byId = Object.fromEntries(dto.photos.map((p) => [p.id, p]))
-    expect(byId['p-ready'].url).toBe(photos[0].url)
-    expect(byId['p-failed'].url).toBe(photos[1].url)
+    expect(byId['p-ready'].url).toBe(`${VALID_DERIVATIVE_ORIGIN}/derivatives/display-v1/p-ready.jpg`)
+    expect(byId['p-failed'].url).toBe('/api/media/photos/p-failed/original')
   })
 })
