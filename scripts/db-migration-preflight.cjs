@@ -43,7 +43,7 @@ const ENV_CONFIG = {
   },
   production: {
     expectedDatabase: 'neondb',
-    expectedHost: 'ep-shy-glade-anyl7qsk.c-6.us-east-1.aws.neon.tech',
+    expectedHost: 'ep-broad-bar-bhitbtxn.c-10.eu-central-1.aws.neon.tech',
     expectedRole: 'neondb_owner',
   },
 }
