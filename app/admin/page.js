@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import PhotoLightbox from '@/components/photo-lightbox'
 import BusinessDashboard from './components/business-dashboard'
+import StorageMigrationPanel from './components/storage-migration-panel'
 import { csrfFetch } from '@/lib/client/csrf-fetch'
 
 const AdminPhotoCard = ({ photo, onApprove, onReject, onDelete, onOpenLightbox, busyId }) => {
@@ -356,6 +357,7 @@ function App() {
               <TabsList className="rounded-full border border-border bg-surface p-1">
                 <TabsTrigger value="events" className="rounded-full">Events</TabsTrigger>
                 <TabsTrigger value="business" className="rounded-full">Business</TabsTrigger>
+                <TabsTrigger value="storage" className="rounded-full">Storage</TabsTrigger>
               </TabsList>
 
               <TabsContent value="events" className="space-y-6">
@@ -475,6 +477,10 @@ function App() {
 
               <TabsContent value="business">
                 <BusinessDashboard />
+              </TabsContent>
+
+              <TabsContent value="storage">
+                <StorageMigrationPanel />
               </TabsContent>
             </Tabs>
           ) : (
