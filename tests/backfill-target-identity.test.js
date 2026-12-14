@@ -284,14 +284,14 @@ describe('the REAL, shipped ENV_CONFIG is now fully populated (2026-09-13) — N
   it('preview: expectedDatabaseRole and expectedBlobStoreId are real strings, not NOT_CONFIGURED', () => {
     expect(ENV_CONFIG.preview.expectedDatabaseRole).not.toBe(NOT_CONFIGURED)
     expect(ENV_CONFIG.preview.expectedBlobStoreId).not.toBe(NOT_CONFIGURED)
-    expect(ENV_CONFIG.preview.expectedDatabaseRole).toBe('snaprooms_runtime')
+    expect(ENV_CONFIG.preview.expectedDatabaseRole).toBe('snaprooms_preview_app')
     expect(ENV_CONFIG.preview.expectedBlobStoreId).toBe('ktMLxVXM7JB0Ry8a')
   })
 
   it('production: expectedDatabaseRole and expectedBlobStoreId are real strings, not NOT_CONFIGURED', () => {
     expect(ENV_CONFIG.production.expectedDatabaseRole).not.toBe(NOT_CONFIGURED)
     expect(ENV_CONFIG.production.expectedBlobStoreId).not.toBe(NOT_CONFIGURED)
-    expect(ENV_CONFIG.production.expectedDatabaseRole).toBe('snaprooms_prod_runtime')
+    expect(ENV_CONFIG.production.expectedDatabaseRole).toBe('snaprooms_prod_app')
     expect(ENV_CONFIG.production.expectedBlobStoreId).toBe('NaLsKNg8Tnw8CDe3')
   })
 

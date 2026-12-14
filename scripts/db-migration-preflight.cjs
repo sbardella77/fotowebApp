@@ -38,7 +38,7 @@ const REQUIRED_TABLES = ['_prisma_migrations', 'Photo', 'BlobUploadSession']
 const ENV_CONFIG = {
   preview: {
     expectedDatabase: 'neondb',
-    expectedHost: 'ep-bitter-base-an3r03ez.c-6.us-east-1.aws.neon.tech',
+    expectedHost: 'ep-lucky-fog-bh4sy2k0.c-10.eu-central-1.aws.neon.tech',
     expectedRole: 'neondb_owner',
   },
   production: {
