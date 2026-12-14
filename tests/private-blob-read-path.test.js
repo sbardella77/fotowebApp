@@ -14,8 +14,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 vi.mock('@vercel/blob', () => ({
+  BlobNotFoundError: class BlobNotFoundError extends Error {},
   get: vi.fn(),
   del: vi.fn(),
+  head: vi.fn(),
   issueSignedToken: vi.fn(),
   presignUrl: vi.fn(),
 }))

@@ -1,5 +1,5 @@
 import { randomUUID } from 'crypto'
-import { head } from '@vercel/blob'
+import { headUploadedBlob } from '@/lib/server/storage/blob-stores'
 import { normalizePhotoRecord } from '@/lib/server/repository-mappers'
 import {
   blobUploadSessionCompleteSchema,
@@ -108,7 +108,7 @@ export const POST = withTiming('completeUpload', async (request) => {
       result = await completeRoomPhotoBlobUpload({
         prisma,
         sessionId: payload.sessionId,
-        headBlob: (pathname) => head(pathname),
+        headBlob: (pathname) => headUploadedBlob(pathname),
         deleteBlob: (url) => deleteStoredFile(url),
         fetchSourceBuffer: (url) => getPhotoBuffer(url),
         checkEntitlement: checkRoomUploadEntitlement,

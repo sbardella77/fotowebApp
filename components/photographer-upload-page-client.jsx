@@ -102,7 +102,7 @@ export default function PhotographerUploadPageClient({ token }) {
       if (initPayload.session?.uploadStrategy === 'vercel-blob-client') {
         const session = initPayload.session
         await upload(session.pathname, file, {
-          access: 'public',
+          access: session.access === 'private' ? 'private' : 'public',
           handleUploadUrl: session.handleUploadUrl,
           clientPayload: JSON.stringify({
             sessionId: session.sessionId,

@@ -510,7 +510,7 @@ export default function RoomPageClient({ slug, isNew, needsEmailVerification = f
             session.pathname,
             fileToUpload,
             {
-              access: 'public',
+              access: session.access === 'private' ? 'private' : 'public',
               handleUploadUrl: session.handleUploadUrl,
               clientPayload: JSON.stringify({
                 sessionId: session.sessionId,
