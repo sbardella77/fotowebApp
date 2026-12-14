@@ -12,7 +12,7 @@ SnapRooms è una web app per raccogliere foto e video degli ospiti di un evento.
 Browser (ospite / organizzatore / admin)
    │
    ▼
-Vercel (hosting, regione iad1)
+Vercel (hosting, funzioni in fra1 Francoforte)
    ├─ proxy.js (middleware Node.js) → lingua, redirect, CSP con nonce
    ├─ Next.js 16 App Router → pagine (SSR) + API route
    ├─ Vercel Cron → job pianificati (pulizie, promemoria, scadenze)
@@ -182,7 +182,7 @@ Tutti i cron sono protetti da `CRON_SECRET`.
 
 | Ambiente | Dove | Note |
 |---|---|---|
-| **Produzione** | `snaprooms.app` (Vercel, `iad1`) | Neon branch di produzione, Mux di produzione, Stripe live |
+| **Produzione** | `snaprooms.app` (Vercel, `fra1`) | Neon branch di produzione, Mux di produzione, Stripe live |
 | **Anteprima** | un URL Vercel per ogni PR | Neon branch di sviluppo, Mux di anteprima, Stripe test, Sentry `preview` |
 | **Locale** | `npm run dev` (porta 3000) | Le variabili arrivano da `.env` locale; Turbopack di default |
 
