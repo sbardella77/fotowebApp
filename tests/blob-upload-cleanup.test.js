@@ -872,8 +872,8 @@ describe('Cron route and vercel.json static checks', () => {
     expect(cronSrc).not.toContain('error.message')
   })
 
-  it('51: route uses head(pathname) for headBlob', () => {
-    expect(cronSrc).toContain('headBlob: (pathname) => head(pathname)')
+  it('51: route uses the store-aware headUploadedBlob(pathname) for headBlob', () => {
+    expect(cronSrc).toContain('headBlob: (pathname) => headUploadedBlob(pathname)')
   })
 
   it('52: route uses deleteStoredFile(url) for deleteBlob', () => {

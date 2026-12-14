@@ -31,7 +31,10 @@ export function EventCard({
   t,
   tCommon,
 }) {
-  const coverUrl = event.coverUrl || event.photos?.[0]?.url
+  // latestPhotoUrl is the display derivative or the authenticated media
+  // route (never a storage address), so it is a safe fallback when the event
+  // has no custom cover.
+  const coverUrl = event.coverUrl || event.latestPhotoUrl || event.photos?.[0]?.url
   const photoCount = event.photoCount || event.photos?.length || 0
 
   return (

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { head } from '@vercel/blob'
+import { headUploadedBlob } from '@/lib/server/storage/blob-stores'
 import { getPrismaClient } from '@/lib/server/prisma-client'
 import { deleteStoredFile } from '@/lib/server/storage'
 import { cleanupBlobUploadSessions } from '@/lib/server/blob-upload-cleanup'
@@ -35,7 +35,7 @@ async function runCleanup() {
   try {
     const stats = await cleanupBlobUploadSessions({
       prisma,
-      headBlob: (pathname) => head(pathname),
+      headBlob: (pathname) => headUploadedBlob(pathname),
       deleteBlob: (url) => deleteStoredFile(url),
     })
     const durationMs = Date.now() - start
