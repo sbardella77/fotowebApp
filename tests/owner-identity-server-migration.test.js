@@ -62,9 +62,9 @@ describe('owner auth (lib/server/owner-routes.js) — no email-derived distinct_
     expect(ROUTE).toContain('trackServerEvent(EVENT_OWNER_CLAIM_COMPLETED, {}, { distinctId: getOwnerAnalyticsId(owner.id), personProfile: true })')
   })
 
-  it('EVENT_FREE_ROOM_LIMIT_HIT (both create-event and claim-room call sites) uses getOwnerAnalyticsId(owner.id)', () => {
+  it('EVENT_FREE_ROOM_LIMIT_HIT (create-event call site; claim-room was retired with the management token) uses getOwnerAnalyticsId(owner.id)', () => {
     const matches = ROUTE.match(/EVENT_FREE_ROOM_LIMIT_HIT,[\s\S]{0,220}?distinctId: getOwnerAnalyticsId\(owner\.id\)/g) || []
-    expect(matches.length).toBe(2)
+    expect(matches.length).toBe(1)
   })
 
   it('private-delivery and photographer-link-management events resolve identity via event.ownerId (already-loaded Event row), not a re-fetch', () => {

@@ -62,11 +62,6 @@ vi.mock('@/lib/server/prisma-client', () => ({
   getDataAccessDriver: vi.fn().mockReturnValue('local'),
 }))
 
-vi.mock('@/lib/server/management-token', async (importOriginal) => {
-  const actual = await importOriginal()
-  return { ...actual, verifyManagementToken: vi.fn().mockReturnValue(true) }
-})
-
 vi.mock('@/lib/server/gallery-repository', () => ({
   getGalleryRepository: vi.fn(),
   getGalleryRepositoryMode: vi.fn().mockResolvedValue('local'),
@@ -79,14 +74,13 @@ import { deleteStoredFile } from '@/lib/server/storage'
 import { sendOpsAlert } from '@/lib/server/ops-alerts'
 import { getGalleryRepository } from '@/lib/server/gallery-repository'
 import { getPrismaClient } from '@/lib/server/prisma-client'
-import { verifyManagementToken } from '@/lib/server/management-token'
+import { deleteEventAndStorage } from '@/lib/server/event-routes'
 
 const ALLOWED_ORIGIN = 'https://snaprooms.app'
 const OWNER_EMAIL = 'owner@example.com'
 const SLUG = 'wedding-2026'
 const OTHER_SLUG = 'other-event'
 const EVENT_ID = 'event-1'
-const MANAGEMENT_TOKEN = 'mgmt-token-value'
 const HOST = 'https://store.public.blob.vercel-storage.com'
 
 const ORIGINAL_ENV = { ...process.env }
@@ -105,7 +99,6 @@ const baseEvent = (overrides = {}) => ({
   id: EVENT_ID,
   slug: SLUG,
   coverUrl: null,
-  managementTokenHash: 'hash',
   photos: [],
   ...overrides,
 })
@@ -147,29 +140,22 @@ async function ownerRequest(path, { withAuth = true } = {}) {
   }
 }
 
-function managementRequest(path, { token = MANAGEMENT_TOKEN } = {}) {
-  return {
-    method: 'DELETE',
-    headers: {
-      get: (name) => {
-        const key = name.toLowerCase()
-        if (key === 'origin') return ALLOWED_ORIGIN
-        if (key === 'x-management-token') return token
-        return null
-      },
-    },
-    cookies: { get: () => undefined },
-    json: async () => ({}),
-    nextUrl: { searchParams: new URLSearchParams() },
-    __path: path,
-  }
+// The public management-token DELETE /api/events/:slug was retired
+// (2026-12-14). Its pipeline, deleteEventAndStorage, is still what the
+// expired-event deletion cron runs, so the "admin" cases below drive that
+// pipeline directly with the same repository the route used to load.
+function pipelineRequest(path) {
+  return { __pipeline: true, __path: path }
 }
 
-// `/events/:slug` (management-token path) was extracted to a discrete route
-// (app/api/events/[slug]/route.js), while `/owner/events/:slug` is still
-// served by the catch-all — dispatch to whichever one now owns the path.
-const invoke = (request) => {
+const invoke = async (request) => {
   const segments = request.__path.split('/').filter(Boolean)
+  if (request.__pipeline) {
+    const repository = await getGalleryRepository()
+    const event = await repository.getEventBySlug(segments[1], { includeHidden: true })
+    await deleteEventAndStorage(repository, event, { operation: 'deleteEvent' })
+    return new Response(JSON.stringify({ deleted: true }), { status: 200 })
+  }
   if (segments[0] === 'events' && segments.length === 2) {
     return EVENT_SLUG_DELETE(request, { params: { slug: segments[1] } })
   }
@@ -191,7 +177,6 @@ function makeTracer() {
 beforeEach(async () => {
   vi.clearAllMocks()
   getPrismaClient.mockResolvedValue(makePrisma())
-  verifyManagementToken.mockReturnValue(true)
   process.env.OWNER_SESSION_SECRET = 'test-owner-session-secret'
   process.env.CSRF_SECRET = 'test-csrf-secret'
   process.env.APP_URL = ALLOWED_ORIGIN
@@ -209,14 +194,14 @@ afterEach(() => {
 // ─── §39 auth gates the whole inventory ─────────────────────────────────────
 
 describe('§39 auth failure — zero inventory exposure, zero destructive IO', () => {
-  it('admin: an invalid management token blocks every snapshot and delete', async () => {
-    verifyManagementToken.mockReturnValue(false)
+  it('retired public DELETE /api/events/:slug answers 410 and touches nothing', async () => {
     const repository = makeRepository({ getEventBySlug: vi.fn().mockResolvedValue(baseEvent()) })
     getGalleryRepository.mockResolvedValue(repository)
 
-    const response = await invoke(managementRequest(`/events/${SLUG}`, { token: 'wrong-token' }))
+    const response = await invoke(await ownerRequest(`/events/${SLUG}`))
 
-    expect(response.status).toBe(403)
+    expect(response.status).toBe(410)
+    expect(repository.getEventBySlug).not.toHaveBeenCalled()
     expect(repository.listPhotoSourcesByEventId).not.toHaveBeenCalled()
     expect(repository.listPrivateAssetsForEventDeletion).not.toHaveBeenCalled()
     expect(repository.deleteEvent).not.toHaveBeenCalled()
@@ -247,7 +232,7 @@ describe('§27 photo source snapshot failure aborts BEFORE any destructive IO', 
     })
     getGalleryRepository.mockResolvedValue(repository)
 
-    await expect(invoke(managementRequest(`/events/${SLUG}`))).rejects.toThrow('connection reset')
+    await expect(invoke(pipelineRequest(`/events/${SLUG}`))).rejects.toThrow('connection reset')
 
     expect(repository.deleteEvent).not.toHaveBeenCalled()
     expect(deleteStoredFile).not.toHaveBeenCalled()
@@ -306,7 +291,7 @@ describe('§29 PrivateAsset snapshot failure aborts BEFORE any destructive IO', 
     })
     getGalleryRepository.mockResolvedValue(repository)
 
-    await expect(invoke(managementRequest(`/events/${SLUG}`))).rejects.toThrow('db hiccup')
+    await expect(invoke(pipelineRequest(`/events/${SLUG}`))).rejects.toThrow('db hiccup')
 
     // The photo source snapshot ran (it's independent), but losing the DB
     // mapping needed for PrivateAsset cleanup must still block the delete —
@@ -344,7 +329,7 @@ describe('§30 DB delete failure leaves EVERY source untouched (merge-blocking)'
     })
     getGalleryRepository.mockResolvedValue(repository)
 
-    await expect(invoke(managementRequest(`/events/${SLUG}`))).rejects.toThrow('constraint violation')
+    await expect(invoke(pipelineRequest(`/events/${SLUG}`))).rejects.toThrow('constraint violation')
 
     // Every pre-commit snapshot DID run — that is expected and safe, they
     // are read-only. Nothing destructive may have run because the event is
@@ -407,7 +392,7 @@ describe('§31 destructive order — every snapshot before the gate, every delet
       return { deleted: 0, failed: 0 }
     })
 
-    await invoke(managementRequest(`/events/${SLUG}`))
+    await invoke(pipelineRequest(`/events/${SLUG}`))
 
     const commitIndex = tracer.order.indexOf('COMMIT:deleteEvent')
     expect(commitIndex).toBeGreaterThan(-1)
@@ -673,7 +658,7 @@ describe('STEP 7.15d.3-a: ops alert delivery failure never turns a committed del
     })
     sendOpsAlert.mockRejectedValue(new Error('resend network timeout'))
 
-    const response = await invoke(managementRequest(`/events/${SLUG}`))
+    const response = await invoke(pipelineRequest(`/events/${SLUG}`))
     const body = await response.json()
 
     expect(response.status).toBe(200)

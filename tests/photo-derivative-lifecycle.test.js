@@ -48,18 +48,13 @@ vi.mock('@/lib/server/prisma-client', () => ({
   getDataAccessDriver: vi.fn().mockReturnValue('local'),
 }))
 
-vi.mock('@/lib/server/management-token', async (importOriginal) => {
-  const actual = await importOriginal()
-  return { ...actual, verifyManagementToken: vi.fn().mockReturnValue(true) }
-})
-
 vi.mock('@/lib/server/gallery-repository', () => ({
   getGalleryRepository: vi.fn(),
   getGalleryRepositoryMode: vi.fn().mockResolvedValue('local'),
 }))
 
 import { DELETE, PATCH } from './helpers/next-api-router'
-import { DELETE as EVENT_SLUG_DELETE } from '@/app/api/events/[slug]/route'
+import { deleteEventAndStorage } from '@/lib/server/event-routes'
 import { deletePhotoDerivatives, deletePhotoDerivativesBatch } from '@/lib/server/derivative-cleanup'
 import { deleteStoredFile } from '@/lib/server/storage'
 import { getGalleryRepository } from '@/lib/server/gallery-repository'
@@ -72,7 +67,6 @@ const OWNER_EMAIL = 'owner@example.com'
 const SLUG = 'wedding-2026'
 const EVENT_ID = 'event-1'
 const PHOTO_ID = '11111111-1111-4111-8111-111111111111'
-const MANAGEMENT_TOKEN = 'mgmt-token-value'
 
 const ORIGINAL_ENV = { ...process.env }
 
@@ -157,24 +151,6 @@ async function ownerRequest(path, method, body = { action: 'reject' }) {
     },
     cookies: { get: (name) => (name === OWNER_COOKIE_NAME ? { value: cookieValue } : undefined) },
     json: async () => body,
-    nextUrl: { searchParams: new URLSearchParams() },
-    __path: path,
-  }
-}
-
-function managementRequest(path) {
-  return {
-    method: 'DELETE',
-    headers: {
-      get: (name) => {
-        const key = name.toLowerCase()
-        if (key === 'origin') return ALLOWED_ORIGIN
-        if (key === 'x-management-token') return MANAGEMENT_TOKEN
-        return null
-      },
-    },
-    cookies: { get: () => undefined },
-    json: async () => ({}),
     nextUrl: { searchParams: new URLSearchParams() },
     __path: path,
   }
@@ -567,7 +543,7 @@ describe('§35 event delete uses an AUTHORITATIVE, untruncated id snapshot', () 
     photos,
   })
 
-  it('management-token delete schedules all 186 ids while event.photos exposes only 100', async () => {
+  it('the shared event-delete pipeline (retention cron) schedules all 186 ids while event.photos exposes only 100', async () => {
     const repository = makeRepository({
       getEventBySlug: vi.fn().mockResolvedValue(eventWith(cappedPhotos(100))),
       listPhotoIdsByEventId: vi.fn().mockResolvedValue(ids186),
@@ -575,13 +551,11 @@ describe('§35 event delete uses an AUTHORITATIVE, untruncated id snapshot', () 
     })
     getGalleryRepository.mockResolvedValue(repository)
 
-    // DELETE /events/:slug (management-token path) was extracted to a
-    // discrete route (app/api/events/[slug]/route.js); it takes a `slug`
-    // param rather than the catch-all's `path` array, so it is invoked
-    // directly here instead of through the shared `invoke` helper.
-    const response = await EVENT_SLUG_DELETE(managementRequest(`/events/${SLUG}`), { params: { slug: SLUG } })
+    // The public management-token DELETE /events/:slug was retired; the
+    // same pipeline still runs for expired events (deleteEventAndStorage).
+    const event = await repository.getEventBySlug(SLUG, { includeHidden: true })
+    await deleteEventAndStorage(repository, event, { operation: 'deleteEvent' })
 
-    expect(response.status).toBe(200)
     expect(repository.listPhotoIdsByEventId).toHaveBeenCalledWith(EVENT_ID)
 
     const scheduled = deletePhotoDerivativesBatch.mock.calls[0][0]

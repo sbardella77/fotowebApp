@@ -137,8 +137,8 @@ describe('wiring', () => {
     expect(route).toContain('deleteEvent: deleteEventAndStorage')
   })
 
-  it('manual delete and retention delete share one deletion pipeline', () => {
-    const routes = read('lib/server/event-routes.js')
-    expect(routes).toContain("await deleteEventAndStorage(repository, event, { operation: 'deleteEvent' })")
+  it('retention delete runs the shared deleteEventAndStorage pipeline', () => {
+    expect(read('lib/server/event-routes.js')).toContain('export async function deleteEventAndStorage(')
+    expect(read('app/api/cron/delete-expired-events/route.js')).toContain('deleteEvent: deleteEventAndStorage')
   })
 })
