@@ -1,5 +1,7 @@
 import { cache } from 'react'
 import { notFound } from 'next/navigation'
+import { headers } from 'next/headers'
+import { isEventLookupBlocked, recordEventLookupMiss, clientIpFromHeaders } from '@/lib/server/event-lookup-guard'
 import RoomPageClient from '@/components/room-page-client'
 import { getGalleryRepository } from '@/lib/server/gallery-repository'
 import { resolveEventSocialImageSafe } from '@/lib/server/event-social-image'
@@ -7,10 +9,22 @@ import { resolveEventSocialImageSafe } from '@/lib/server/event-social-image'
 // One lookup per request, shared by generateMetadata and the page.
 // `unavailable` (DB error) is distinct from "does not exist": a transient
 // outage must never turn a real room into a 404.
+//
+// Slug guessing is throttled per IP (lib/server/event-lookup-guard.js):
+// a blocked IP gets the 404 page without any lookup, a miss is counted.
 const lookupEvent = cache(async (slug) => {
+  let ip = 'unknown'
+  try {
+    ip = clientIpFromHeaders(await headers())
+    if (await isEventLookupBlocked(ip)) return { event: null, unavailable: false }
+  } catch {
+    // never let the guard itself take a real room down
+  }
   try {
     const repository = await getGalleryRepository()
-    return { event: await repository.getEventBySlug(slug, { lite: true }), unavailable: false }
+    const event = await repository.getEventBySlug(slug, { lite: true })
+    if (!event) await recordEventLookupMiss(ip).catch(() => {})
+    return { event, unavailable: false }
   } catch {
     return { event: null, unavailable: true }
   }
