@@ -42,9 +42,11 @@ describe('owner-password async scrypt migration', () => {
     expect(first.hash).not.toBe(second.hash)
   })
 
-  it('F. hashPassword with a deterministic salt matches the legacy fixture exactly', async () => {
-    const hash = await hashPassword(LEGACY_FIXTURE.password, LEGACY_FIXTURE.salt)
-    expect(hash).toBe(LEGACY_FIXTURE.hash)
+  it('F. the legacy fixture (pre-OWASP cost, unprefixed) still verifies and is flagged for upgrade', async () => {
+    const { verifyPassword, passwordHashNeedsUpgrade } = await import('@/lib/server/owner-password')
+    expect(await verifyPassword(LEGACY_FIXTURE.password, LEGACY_FIXTURE.salt, LEGACY_FIXTURE.hash)).toBe(true)
+    expect(passwordHashNeedsUpgrade(LEGACY_FIXTURE.hash)).toBe(true)
+    expect(await hashPassword(LEGACY_FIXTURE.password, LEGACY_FIXTURE.salt)).toMatch(/^scrypt\$N=131072,r=8,p=1\$[0-9a-f]{128}$/)
   })
 
   it('production module no longer imports/calls scryptSync', async () => {

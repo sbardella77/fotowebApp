@@ -213,7 +213,7 @@ describe('POST /api/owner/reset-password — persists a real async hash, unchang
     expect(updateCalls).toHaveLength(1)
     const persisted = updateCalls[0]
     expect(persisted.sessionVersion).toEqual({ increment: 1 })
-    expect(persisted.passwordHash).toMatch(/^[a-f0-9]{128}$/)
+    expect(persisted.passwordHash).toMatch(/^scrypt\$N=131072,r=8,p=1\$[a-f0-9]{128}$/)
     expect(persisted.passwordSalt).toMatch(/^[a-f0-9]{32}$/)
 
     const { verifyPassword } = await import('@/lib/server/owner-password')
@@ -276,7 +276,7 @@ describe('POST /api/owner/setup-password — persists a real async hash', () => 
 
     expect(updateCalls).toHaveLength(1)
     const persisted = updateCalls[0]
-    expect(persisted.passwordHash).toMatch(/^[a-f0-9]{128}$/)
+    expect(persisted.passwordHash).toMatch(/^scrypt\$N=131072,r=8,p=1\$[a-f0-9]{128}$/)
     expect(persisted.passwordSalt).toMatch(/^[a-f0-9]{32}$/)
 
     const { verifyPassword } = await import('@/lib/server/owner-password')
