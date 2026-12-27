@@ -617,3 +617,82 @@
   .page-break { page-break-before: always; }
   .avoid-break { page-break-inside: avoid; }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   HOMEPAGE EDITORIAL THEME (Preview) — warm ivory, olive, lime as an accent.
+   Scoped to .home-editorial so the dashboard, rooms and the other landing
+   pages keep Design System 3.0 unchanged. The semantic tokens are redeclared
+   here (not just the primitives) because a var() reference resolves where it
+   is declared: overriding --bg-base alone would not change --background.
+   ═══════════════════════════════════════════════════════════════════════════ */
+@layer utilities {
+  .home-editorial {
+    --ivory: 42 40% 95%;            /* #F8F4EB — page */
+    --ivory-soft: 42 45% 98%;       /* #FCFAF5 — cards */
+    --ivory-deep: 40 28% 90%;       /* #EAE4D6 — raised */
+    --olive: 78 30% 26%;            /* #4A562F — primary actions */
+    --olive-hover: 78 32% 20%;      /* #3A4424 */
+    --olive-soft: 78 22% 88%;       /* #DFE3D3 */
+    --lime: 68 74% 68%;             /* #DDEB72 — brand accent, used sparingly */
+
+    --font-display: var(--font-editorial), Georgia, 'Times New Roman', serif;
+
+    --background: var(--ivory);
+    --foreground: 75 18% 13%;       /* #24271B — olive-black text */
+    --card: var(--ivory-soft);
+    --card-foreground: 75 18% 13%;
+    --popover: var(--ivory-soft);
+    --popover-foreground: 75 18% 13%;
+    --secondary: var(--ivory-deep);
+    --secondary-foreground: 75 18% 13%;
+    --muted: var(--ivory-deep);
+    --muted-foreground: 60 6% 33%;  /* #59584F — AA on ivory */
+    --accent-dark: var(--olive);    /* text-accent-dark → olive, not neon lime */
+    --border-subtle: 42 20% 82%;
+    --border: 42 20% 82%;
+    --input: 42 16% 74%;
+    --primary: var(--olive);
+    --primary-foreground: var(--ivory-soft);
+    --ring: var(--olive);
+    --text-disabled: 42 8% 58%;
+  }
+
+  .home-editorial .font-display {
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    font-optical-sizing: auto;
+  }
+
+  /* The wordmark is part of the brand mark: it keeps Space Grotesk. */
+  .home-editorial .brand-wordmark {
+    font-family: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+  }
+
+  /* Calm, solid CTA: olive with ivory text, no glow or gradient. */
+  .home-editorial .cta-primary {
+    background: hsl(var(--olive));
+    color: hsl(var(--ivory-soft));
+    box-shadow: 0 1px 2px hsl(78 30% 15% / 0.2);
+  }
+  .home-editorial .cta-primary:hover {
+    background: hsl(var(--olive-hover));
+    box-shadow: 0 6px 18px -6px hsl(78 30% 15% / 0.45);
+  }
+  .home-editorial .cta-primary:active {
+    box-shadow: 0 1px 2px hsl(78 30% 15% / 0.2);
+  }
+  .home-editorial .cta-primary:disabled {
+    background: hsl(var(--border-subtle));
+    color: hsl(var(--muted-foreground));
+    box-shadow: none;
+  }
+
+  /* Lime as a highlighter stroke behind one word, not as a fill. */
+  .home-editorial .lime-mark {
+    background-image: linear-gradient(transparent 64%, hsl(var(--lime) / 0.7) 64%, hsl(var(--lime) / 0.7) 92%, transparent 92%);
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+}

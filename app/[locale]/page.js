@@ -6,6 +6,16 @@ import { HomePageClient } from '@/components/home-page-client'
 import { JsonLd } from '@/lib/structured-data/json-ld'
 import { getMarketingPageGraph } from '@/lib/structured-data/page-graph'
 import { withSocialMetadata } from '@/lib/seo/social-metadata'
+import { Fraunces } from 'next/font/google'
+
+// Editorial serif for the homepage headings only (scoped via .home-editorial
+// in globals.css), so the rest of the product keeps Space Grotesk.
+const editorialSerif = Fraunces({
+  subsets: ['latin', 'latin-ext'],
+  display: 'swap',
+  variable: '--font-editorial',
+  axes: ['opsz'],
+})
 
 export async function generateMetadata(props) {
   const params = await props.params
@@ -45,7 +55,9 @@ export default async function HomePage(props) {
   return (
     <I18nNamespaces locale={locale} names={['common', 'landing']}>
       <JsonLd data={graph} />
-      <HomePageClient locale={locale} />
+      <div className={editorialSerif.variable}>
+        <HomePageClient locale={locale} />
+      </div>
     </I18nNamespaces>
   )
 }
