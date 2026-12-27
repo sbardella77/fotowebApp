@@ -67,7 +67,7 @@ export function PhoneMockup({ variant = 'wedding', photos = DEFAULT_PHOTOS }) {
               <div key={i} className="relative aspect-square overflow-hidden rounded-lg bg-secondary">
                 <Image
                   src={photo.src}
-                  alt={photo.alt}
+                  alt={photo.alt ?? ''}
                   fill
                   sizes="93px"
                   className="object-cover"

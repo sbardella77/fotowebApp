@@ -15,7 +15,6 @@ import {
   Users,
   ImagePlus,
   CheckCircle2,
-  ArrowRight,
   Sparkles,
   Smartphone,
   Download,
@@ -26,8 +25,7 @@ import {
   Archive,
   EyeOff,
 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { EditorialHero, GuestBand, CompactCreateForm, EDITORIAL_LAYOUT } from '@/components/marketing/editorial'
 import { MarketingNav } from '@/components/marketing/nav'
 import { MarketingFooter } from '@/components/marketing/footer'
 import {
@@ -36,7 +34,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion'
-import { PhoneMockup, mockupSlug } from '@/components/marketing/phone-mockup'
+import { mockupSlug } from '@/components/marketing/phone-mockup'
 import { TrustStrip } from '@/components/marketing/trust-strip'
 import { HowItWorks } from '@/components/marketing/how-it-works'
 import { UseCaseCards } from '@/components/marketing/use-case-cards'
@@ -46,6 +44,8 @@ import { LandingCrossLinkSection } from '@/components/marketing/landing-cross-li
 import { ArticleLink } from '@/components/marketing/article-link'
 import { useScrollReveal } from '@/lib/hooks/use-scroll-reveal'
 import { useCreateEventForm } from '@/lib/hooks/use-create-event-form'
+
+const EDITORIAL_ANALYTICS_PROPS = { home_layout: EDITORIAL_LAYOUT }
 
 export function WeddingLandingPage({ locale = 'en' }) {
   const t = useTranslations('wedding')
@@ -62,7 +62,7 @@ export function WeddingLandingPage({ locale = 'en' }) {
     isCreating,
     createError,
     createEvent,
-  } = useCreateEventForm({ variant: 'wedding', locale })
+  } = useCreateEventForm({ variant: 'wedding', locale, analyticsProps: EDITORIAL_ANALYTICS_PROPS })
 
   const trustItems = [
     { icon: CheckCircle2, text: t.trustFreeForever },
@@ -95,108 +95,63 @@ export function WeddingLandingPage({ locale = 'en' }) {
   ]
 
   return (
-    <div className="relative min-h-screen bg-background font-body text-foreground">
-      {/* Noise texture overlay */}
-      <div className="noise-overlay" aria-hidden="true" />
-
+    <div className="editorial-page relative min-h-screen bg-background font-body text-foreground">
       <MarketingNav ctaAction="scroll" />
 
-      {/* Hero Section */}
-      <section id="main-content" className="relative overflow-hidden pt-24 pb-16 sm:pt-32 sm:pb-24">
-        <div className="absolute inset-0 bg-grid opacity-[0.06]" aria-hidden="true" />
-        <div
-          className="absolute inset-0"
-          style={{ background: 'radial-gradient(ellipse at 50% 0%, hsl(var(--primary) / 0.06) 0%, transparent 55%)' }}
-          aria-hidden="true"
-        />
+      {/* Hero */}
+      <EditorialHero
+        id="main-content"
+        locale={locale}
+        analyticsSource="wedding_hero"
+        eyebrow={t.heroEyebrow}
+        title={
+          <>
+            {t.heroHeadline1}{' '}
+            <span className="italic text-accent-dark">{t.heroHeadline2}</span>
+          </>
+        }
+        subtitle={t.heroSubheadline}
+        primaryLabel={t.ctaButton}
+        mainPhoto={{ src: '/marketing-placeholder/wedding-group.jpg', alt: '', position: '50% 40%' }}
+        sidePhotos={[
+          { src: '/marketing-placeholder/wedding-couple.jpg', alt: '', position: '55% 40%' },
+          { src: '/marketing-placeholder/wedding-toast.jpg', alt: '', position: '50% 30%' },
+        ]}
+        phoneVariant="wedding"
+      />
 
-        <div className="container relative px-4">
-          <div className="mx-auto max-w-6xl">
-            <div className="grid grid-cols-1 gap-12 lg:grid-cols-2 lg:items-center">
-              {/* Left: Copy + Form */}
-              <div className="min-w-0 text-center lg:text-left">
-                {/* Badge */}
-                <div className="animate-fade-up inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary px-3 py-1">
-                  <Heart className="h-3 w-3 text-accent-dark" aria-hidden="true" />
-                  <span className="font-mono text-[0.65rem] font-medium uppercase tracking-[0.1em] text-muted-foreground">
-                    {t.heroEyebrow}
-                  </span>
+      <GuestBand />
+
+      {/* Create */}
+      <section className="py-14 sm:py-20" aria-labelledby="create-heading">
+        <div className="container px-4">
+          <div id="create" className="scroll-mt-24">
+            <CompactCreateForm
+              headingId="create-heading"
+              title={tLanding.createSectionTitle}
+              description={tLanding.createSectionDesc}
+              eventName={eventName}
+              setEventName={setEventName}
+              ownerEmail={ownerEmail}
+              setOwnerEmail={setOwnerEmail}
+              isCreating={isCreating}
+              onCreate={createEvent}
+              buttonLabel={t.ctaButton}
+              namePlaceholder={t.eventPlaceholder}
+              emailPlaceholder={t.finalEmailPlaceholder}
+            >
+              {createError && (
+                <div className="mx-auto mt-4 max-w-lg rounded-xl border border-destructive/20 bg-destructive/10 p-3 text-left">
+                  <p className="text-sm font-medium text-destructive">{createError.error || tLanding.genericError}</p>
                 </div>
-
-                {/* H1 */}
-                <h1 className="animate-fade-up delay-100 mt-6 font-display text-4xl font-extrabold leading-[1.08] tracking-[-0.03em] text-foreground sm:text-5xl lg:text-6xl text-balance">
-                  {t.heroHeadline1}{' '}
-                  <span className="text-accent-dark">{t.heroHeadline2}</span>
-                </h1>
-
-                {/* Subheadline */}
-                <p className="animate-fade-up delay-200 mt-6 text-lg leading-relaxed text-muted-foreground sm:text-xl">
-                  {t.heroSubheadline}
-                </p>
-
-                {/* Create event form card */}
-                <div
-                  id="create"
-                  className="animate-fade-up delay-300 mt-10 rounded-2xl border border-border bg-card p-6 shadow-elevated"
-                >
-                  <div className="flex flex-col gap-3 sm:flex-row">
-                    <Input
-                      value={eventName}
-                      onChange={(e) => setEventName(e.target.value)}
-                      placeholder={t.eventPlaceholder}
-                      className="h-12 flex-1 rounded-lg border-border bg-secondary text-base font-body text-foreground placeholder:text-muted-foreground"
-                    />
-                    <Input
-                      type="email"
-                      value={ownerEmail}
-                      onChange={(e) => setOwnerEmail(e.target.value)}
-                      placeholder={t.finalEmailPlaceholder}
-                      className="h-12 flex-1 rounded-lg border-border bg-secondary text-base font-body text-foreground placeholder:text-muted-foreground"
-                    />
-                  </div>
-                  <Button
-                    size="lg"
-                    className="mt-3 h-12 w-full gap-2 rounded-lg px-8 text-base font-body font-semibold whitespace-nowrap cta-primary"
-                    onClick={createEvent}
-                    disabled={isCreating}
-                  >
-                    {isCreating ? (
-                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                    ) : (
-                      <>
-                        {t.ctaButton}
-                        <ArrowRight className="h-4 w-4" />
-                      </>
-                    )}
-                  </Button>
-                  {createError && (
-                    <div className="mt-3 rounded-xl border border-destructive/20 bg-destructive/10 p-3 text-left">
-                      <p className="text-sm font-medium text-destructive">{createError.error || tLanding.genericError}</p>
-                    </div>
-                  )}
-                </div>
-
-                {/* Trust signals */}
-                <div className="animate-fade-up delay-500 mt-6">
-                  <TrustStrip items={trustItems} />
-                </div>
-              </div>
-
-              {/* Right: PhoneMockup — visible at every breakpoint, matching the
-                  approved main-landing hero pattern (stacked on mobile). */}
-              <div className="animate-fade-up delay-200 relative flex min-w-0 justify-center lg:justify-end">
-                <div className="relative w-full max-w-[320px]">
-                  <div className="absolute -inset-8 rounded-full bg-primary/10 blur-3xl" aria-hidden="true" />
-                  <PhoneMockup />
-                </div>
-              </div>
-            </div>
+              )}
+            </CompactCreateForm>
           </div>
         </div>
       </section>
 
       {/* Problem → Solution */}
-      <section className="border-t border-border bg-card py-20 sm:py-28">
+      <section className="border-t border-border bg-card py-16 sm:py-24">
         <div className="container px-4">
           <div className="reveal">
             <SectionHeader label={t.problemLabel} title={t.problemTitle} description={t.problemDesc} />
@@ -212,11 +167,14 @@ export function WeddingLandingPage({ locale = 'en' }) {
               ]}
             />
           </div>
+          <div className="mt-10">
+            <TrustStrip items={trustItems} />
+          </div>
         </div>
       </section>
 
       {/* How It Works */}
-      <section id="how-it-works" className="border-y border-border bg-background py-24 sm:py-32">
+      <section id="how-it-works" className="border-y border-border bg-background py-16 sm:py-24">
         <div className="container px-4">
           <div className="reveal">
             <SectionHeader
@@ -235,7 +193,7 @@ export function WeddingLandingPage({ locale = 'en' }) {
       </section>
 
       {/* Wedding Use Cases */}
-      <section className="border-y border-border bg-background py-24 sm:py-32">
+      <section className="border-y border-border bg-background py-16 sm:py-24">
         <div className="container px-4">
           <div className="reveal">
             <SectionHeader
@@ -252,7 +210,7 @@ export function WeddingLandingPage({ locale = 'en' }) {
       </section>
 
       {/* QR Code Section */}
-      <section className="relative overflow-hidden border-t border-border py-24 sm:py-32">
+      <section className="relative overflow-hidden border-t border-border py-16 sm:py-24">
         <div className="container px-4">
           <div className="mx-auto max-w-6xl">
             <div className="grid grid-cols-1 gap-12 lg:grid-cols-2 lg:items-center">
@@ -346,7 +304,7 @@ export function WeddingLandingPage({ locale = 'en' }) {
       </section>
 
       {/* Benefits */}
-      <section className="border-y border-border bg-background py-24 sm:py-32">
+      <section className="border-y border-border bg-background py-16 sm:py-24">
         <div className="container px-4">
           <div className="reveal">
             <SectionHeader
@@ -410,7 +368,7 @@ export function WeddingLandingPage({ locale = 'en' }) {
       </section>
 
       {/* Trust / Privacy */}
-      <section className="border-t border-border py-24 sm:py-32">
+      <section className="border-t border-border py-16 sm:py-24">
         <div className="container px-4">
           <div className="mx-auto max-w-6xl">
             <div className="grid grid-cols-1 gap-12 lg:grid-cols-2 lg:items-center">
@@ -475,7 +433,7 @@ export function WeddingLandingPage({ locale = 'en' }) {
       </section>
 
       {/* FAQ */}
-      <section id="faq" className="border-y border-border bg-background py-24 sm:py-32">
+      <section id="faq" className="border-y border-border bg-background py-16 sm:py-24">
         <div className="container px-4">
           <div className="reveal">
             <SectionHeader
@@ -540,7 +498,7 @@ export function WeddingLandingPage({ locale = 'en' }) {
       <LandingCrossLinkSection
         label={t.proLabel}
         title={t.proTitle}
-        sectionClassName="border-t border-border bg-card py-20 sm:py-28"
+        sectionClassName="border-t border-border bg-card py-16 sm:py-24"
         items={[
           {
             href: localizedPath(locale, '/for-wedding-photographers'),
@@ -562,63 +520,46 @@ export function WeddingLandingPage({ locale = 'en' }) {
       />
 
       {/* Final CTA */}
-      <section className="border-t border-border py-24 sm:py-32">
+      <section className="band-olive py-16 sm:py-24" aria-label="Get started">
         <div className="container px-4">
-          <div className="reveal mx-auto max-w-2xl text-center">
-            <h2 className="font-display text-3xl font-extrabold tracking-[-0.03em] text-foreground sm:text-4xl">
+          <div className="reveal mx-auto max-w-2xl rounded-[1.5rem] bg-card p-6 text-center text-foreground shadow-elevated sm:p-10">
+            <h2 className="text-3xl tracking-[-0.02em] text-foreground sm:text-4xl lg:text-5xl text-balance">
               {t.finalTitle}
             </h2>
-            <p className="mt-4 text-lg font-light text-muted-foreground">
+            <p className="mt-5 text-base leading-relaxed text-muted-foreground sm:text-lg">
               {t.finalDesc}
             </p>
 
-            <div className="mt-8 flex w-full max-w-md mx-auto flex-col gap-3">
-              <div className="flex flex-col gap-3 sm:flex-row">
-                <Input
-                  value={eventName}
-                  onChange={(e) => setEventName(e.target.value)}
-                  placeholder={t.finalPlaceholder}
-                  className="h-12 flex-1 rounded-lg border-input bg-surface text-base font-body text-foreground placeholder:text-muted-foreground focus:border-[rgba(99,179,255,0.25)] focus:ring-0 focus-visible:ring-0 focus-visible:ring-offset-0"
-                />
-                <Input
-                  type="email"
-                  value={ownerEmail}
-                  onChange={(e) => setOwnerEmail(e.target.value)}
-                  placeholder={t.finalEmailPlaceholder}
-                  className="h-12 flex-1 rounded-lg border-input bg-surface text-base font-body text-foreground placeholder:text-muted-foreground focus:border-[rgba(99,179,255,0.25)] focus:ring-0 focus-visible:ring-0 focus-visible:ring-offset-0"
-                />
-              </div>
-              <Button
-                size="lg"
-                className="h-12 gap-2 rounded-lg px-8 text-base font-body font-medium whitespace-nowrap cta-primary"
-                onClick={createEvent}
-                disabled={isCreating}
+            <div className="mt-8">
+              <CompactCreateForm
+                idPrefix="final-"
+                eventName={eventName}
+                setEventName={setEventName}
+                ownerEmail={ownerEmail}
+                setOwnerEmail={setOwnerEmail}
+                isCreating={isCreating}
+                onCreate={createEvent}
+                buttonLabel={t.finalCta}
+                namePlaceholder={t.finalPlaceholder}
+                emailPlaceholder={t.finalEmailPlaceholder}
               >
-                {isCreating ? (
-                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                ) : (
-                  <>
-                    {t.finalCta}
-                    <ArrowRight className="h-4 w-4" />
-                  </>
+                {createError && (
+                  <div className="mt-3 rounded-xl border border-destructive/20 bg-destructive/10 p-3 text-left">
+                    <p className="text-sm font-medium text-destructive">{createError.error || tLanding.genericError}</p>
+                  </div>
                 )}
-              </Button>
-              {createError && (
-                <div className="rounded-xl border border-destructive/20 bg-destructive/10 p-3 text-left">
-                  <p className="text-sm font-medium text-destructive">{createError.error || tLanding.genericError}</p>
-                </div>
-              )}
+              </CompactCreateForm>
             </div>
 
-            <p className="mt-4 font-mono text-[0.65rem] uppercase tracking-[0.1em] text-muted-foreground">
+            <p className="mt-4 text-sm text-muted-foreground">
               {t.finalMicrocopy}
             </p>
-            <p className="mt-3 text-xs text-muted-foreground">
+            <p className="mt-3 text-sm text-muted-foreground">
               <a
                 href={localizedPath(locale, '/pricing')}
                 className="underline underline-offset-2 hover:text-foreground transition-colors"
                 onClick={() => {
-                  trackEvent(EVENT_PRICING_LINK_CLICKED, { source: 'landing_wedding_final', locale, location: 'wedding_final_cta' })
+                  trackEvent(EVENT_PRICING_LINK_CLICKED, { source: 'landing_wedding_final', locale, location: 'wedding_final_cta', home_layout: EDITORIAL_LAYOUT })
                 }}
               >
                 {t.viewPricing}

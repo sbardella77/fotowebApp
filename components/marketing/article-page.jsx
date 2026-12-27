@@ -53,7 +53,7 @@ export function ArticlePage({ article }) {
   const related = (article.related || []).map((slug) => getArticle(locale, slug)).filter(Boolean)
 
   return (
-    <div className="relative min-h-screen bg-background font-body text-foreground">
+    <div className="editorial-page relative min-h-screen bg-background font-body text-foreground">
       <MarketingNav />
 
       <main id="main-content" className="container px-4 pt-28 pb-20 sm:pt-36">

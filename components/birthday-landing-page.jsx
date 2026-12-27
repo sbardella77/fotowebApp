@@ -12,16 +12,12 @@ import {
   Cake,
   Music,
   Lock,
-  ArrowRight,
-  CheckCircle2,
-  Users,
   Heart,
+  CheckCircle2,
 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { MarketingNav } from '@/components/marketing-nav'
 import { MarketingFooter } from '@/components/marketing-footer'
-import { PhoneMockup } from '@/components/marketing/phone-mockup'
+import { EditorialHero, GuestBand, CompactCreateForm, EDITORIAL_LAYOUT } from '@/components/marketing/editorial'
 import { TrustStrip } from '@/components/marketing/trust-strip'
 import { HowItWorks } from '@/components/marketing/how-it-works'
 import { SectionHeader } from '@/components/marketing/section-header'
@@ -31,6 +27,8 @@ import { LandingFaqSection } from '@/components/marketing/landing-faq-section'
 import { LandingFinalCtaSimple } from '@/components/marketing/landing-final-cta-simple'
 import { useScrollReveal } from '@/lib/hooks/use-scroll-reveal'
 import { useCreateEventForm } from '@/lib/hooks/use-create-event-form'
+
+const EDITORIAL_ANALYTICS_PROPS = { home_layout: EDITORIAL_LAYOUT }
 
 const BIRTHDAY_PHOTOS = [
   { src: '/marketing-placeholder/birthday-candid-thumb.jpg', heart: true },
@@ -56,109 +54,78 @@ export function BirthdayLandingPage() {
     isCreating,
     createError,
     createEvent,
-  } = useCreateEventForm({ variant: 'birthday', locale })
+  } = useCreateEventForm({ variant: 'birthday', locale, analyticsProps: EDITORIAL_ANALYTICS_PROPS })
 
   return (
-    <div className="relative min-h-screen bg-background font-body text-foreground">
+    <div className="editorial-page relative min-h-screen bg-background font-body text-foreground">
       <div className="noise-overlay" aria-hidden="true" />
       <MarketingNav ctaAction="scroll" />
 
-      {/* Hero */}
-      <section id="main-content" className="relative overflow-hidden pt-24 pb-16 sm:pt-32 sm:pb-24">
-        <div className="absolute inset-0 bg-grid opacity-[0.06]" aria-hidden="true" />
-        <div
-          className="absolute inset-0"
-          style={{ background: 'radial-gradient(ellipse at 50% 0%, hsl(var(--primary) / 0.06) 0%, transparent 55%)' }}
-          aria-hidden="true"
-        />
+      <EditorialHero
+        id="main-content"
+        eyebrow={t.heroEyebrow}
+        title={
+          <>
+            {t.heroHeadline1}{' '}
+            <span className="text-accent-dark">{t.heroHeadline2}</span>
+          </>
+        }
+        subtitle={t.heroSubheadline}
+        primaryLabel={t.ctaButton}
+        locale={locale}
+        analyticsSource="birthday_hero"
+        phoneVariant="birthday"
+        phonePhotos={BIRTHDAY_PHOTOS}
+        mainPhoto={{ src: '/marketing-placeholder/birthday-friends.jpg', alt: '', position: '50% 40%', }}
+        sidePhotos={[
+          { src: '/marketing-placeholder/birthday-cake.jpg', alt: '' },
+          { src: '/marketing-placeholder/birthday-dance.jpg', alt: '' },
+        ]}
+      />
 
-        <div className="container relative px-4">
-          <div className="grid grid-cols-1 gap-12 lg:grid-cols-2 lg:items-center">
-            <div className="min-w-0 text-center lg:text-left">
-              <div className="animate-fade-up inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary px-3 py-1">
-                <PartyPopper className="h-3 w-3 text-accent-dark" aria-hidden="true" />
-                <span className="font-mono text-[0.65rem] font-medium uppercase tracking-[0.1em] text-muted-foreground">
-                  {t.heroEyebrow}
-                </span>
-              </div>
-              <h1 className="animate-fade-up delay-100 mt-6 font-display text-4xl font-extrabold leading-[1.08] tracking-[-0.03em] text-foreground sm:text-5xl lg:text-6xl text-balance">
-                {t.heroHeadline1}{' '}
-                <span className="text-accent-dark">{t.heroHeadline2}</span>
-              </h1>
-              <p className="animate-fade-up delay-200 mt-6 text-lg leading-relaxed text-muted-foreground sm:text-xl">
-                {t.heroSubheadline}
-              </p>
+      <GuestBand />
 
-              <div className="animate-fade-up delay-300 mt-8 flex justify-center lg:justify-start">
-                <TrustStrip
+      <section className="py-14 sm:py-20" aria-labelledby="create-heading">
+        <div className="container px-4">
+          <div id="create" className="scroll-mt-24">
+            <CompactCreateForm
+              headingId="create-heading"
+              title={tLanding.createSectionTitle}
+              description={tLanding.createSectionDesc}
+              eventName={eventName}
+              setEventName={setEventName}
+              ownerEmail={ownerEmail}
+              setOwnerEmail={setOwnerEmail}
+              isCreating={isCreating}
+              onCreate={createEvent}
+              buttonLabel={t.ctaButton}
+              namePlaceholder={t.eventPlaceholder}
+              emailPlaceholder={t.emailPlaceholder}
+              footer={
+                <p className="mt-3 text-center text-sm text-muted-foreground">{t.finalMicrocopy}</p>
+              }
+            >
+              {createError && (
+                <div className="mt-3 rounded-xl border border-destructive/20 bg-destructive/10 p-3 text-left">
+                  <p className="text-sm font-medium text-destructive">{createError.error || tLanding.genericError}</p>
+                </div>
+              )}
+            </CompactCreateForm>
+            <div className="mt-8 flex justify-center">
+              <TrustStrip
                   items={[
                     { icon: CheckCircle2, text: t.trustFreeForever },
                     { icon: CheckCircle2, text: t.trustUnlimitedGuests },
                     { icon: CheckCircle2, text: t.trustNoAppNeeded },
                   ]}
                 />
-              </div>
-
-              {/* Create Form */}
-              <div id="create" className="animate-fade-up delay-400 mx-auto mt-10 max-w-lg rounded-2xl border border-border bg-card p-6 shadow-elevated lg:mx-0">
-                <div className="space-y-3">
-                  <Input
-                    placeholder={t.eventPlaceholder}
-                    value={eventName}
-                    onChange={(e) => setEventName(e.target.value)}
-                    onKeyDown={(e) => e.key === 'Enter' && createEvent()}
-                    className="h-12 rounded-lg border-border bg-secondary"
-                  />
-                  <Input
-                    placeholder={t.emailPlaceholder}
-                    type="email"
-                    value={ownerEmail}
-                    onChange={(e) => setOwnerEmail(e.target.value)}
-                    onKeyDown={(e) => e.key === 'Enter' && createEvent()}
-                    className="h-12 rounded-lg border-border bg-secondary"
-                  />
-                  <Button
-                    className="h-12 w-full cta-primary"
-                    onClick={createEvent}
-                    disabled={isCreating}
-                  >
-                    {isCreating ? (
-                      t.creating
-                    ) : (
-                      <>
-                        {t.ctaButton}
-                        <ArrowRight className="ml-2 h-4 w-4" />
-                      </>
-                    )}
-                  </Button>
-                </div>
-                {createError && (
-                  <div className="mt-3 rounded-xl border border-destructive/20 bg-destructive/10 p-3 text-left">
-                    <p className="text-sm font-medium text-destructive">{createError.error || tLanding.genericError}</p>
-                  </div>
-                )}
-                <p className="mt-3 text-center font-mono text-[0.65rem] uppercase tracking-[0.1em] text-muted-foreground">
-                  {t.finalMicrocopy}
-                </p>
-              </div>
-            </div>
-
-            {/* Right: PhoneMockup — visible at every breakpoint */}
-            <div className="animate-fade-up delay-200 relative flex min-w-0 justify-center lg:justify-end">
-              <div className="relative w-full max-w-[320px] xl:origin-right xl:scale-110 2xl:scale-125">
-                <div className="absolute -inset-8 rounded-full bg-primary/10 blur-3xl" aria-hidden="true" />
-                <PhoneMockup
-                  variant="birthday"
-                  photos={BIRTHDAY_PHOTOS}
-                />
-              </div>
             </div>
           </div>
         </div>
       </section>
 
       {/* Problem */}
-      <section className="border-t border-border bg-card py-20 sm:py-28">
+      <section className="border-t border-border bg-card py-16 sm:py-24">
         <div className="container px-4">
           <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 sm:items-center">
             <div className="reveal min-w-0">
@@ -204,7 +171,7 @@ export function BirthdayLandingPage() {
       </section>
 
       {/* How It Works */}
-      <section className="relative py-24 sm:py-32">
+      <section className="relative py-16 sm:py-24">
         <div className="container px-4">
           <div className="reveal">
             <SectionHeader label={t.howItWorksLabel} title={t.howItWorksTitle} />
@@ -216,7 +183,7 @@ export function BirthdayLandingPage() {
       </section>
 
       {/* Why It Works for Birthdays */}
-      <section className="relative border-t border-border py-24 sm:py-32">
+      <section className="relative border-t border-border bg-card py-16 sm:py-24">
         <div className="container px-4">
           <div className="reveal">
             <SectionHeader label={t.featuresLabel} title={t.featuresTitle} />
@@ -274,7 +241,7 @@ export function BirthdayLandingPage() {
       </section>
 
       {/* QR Code Section */}
-      <section className="relative overflow-hidden py-24 sm:py-32">
+      <section className="relative overflow-hidden py-16 sm:py-24">
         <div className="container px-4">
           <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 sm:items-center">
             <div className="reveal min-w-0">

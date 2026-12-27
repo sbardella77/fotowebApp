@@ -223,7 +223,7 @@ export function GuestDemoPage({ locale }) {
   const eventDate = formatEventDate(locale)
 
   return (
-    <div className="min-h-screen bg-background font-body text-foreground">
+    <div className="editorial-page min-h-screen bg-background font-body text-foreground">
       {/* Demo bar: the only place that is not part of the real guest room. */}
       <header className="border-b border-border bg-card">
         <div className="mx-auto flex max-w-md items-center justify-between gap-3 px-4 py-3">

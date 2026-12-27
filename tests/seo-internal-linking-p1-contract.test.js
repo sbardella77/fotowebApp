@@ -57,8 +57,11 @@ describe('P1.2 — Wedding landing links to Pricing via localizedPath (SEO Inter
 
   it('primary CTA (create-event form) is unchanged and still present', () => {
     expect(source).toContain('{t.finalCta}')
-    expect(source).toContain('createEvent')
-    expect(source).toContain('cta-primary')
+    // The submit button lives in the shared editorial form; the page must
+    // still render it wired to createEvent, and the form must keep the CTA style.
+    expect(source).toContain('<CompactCreateForm')
+    expect(source).toContain('onCreate={createEvent}')
+    expect(readComponent('components/marketing/editorial.jsx')).toContain('cta-primary')
   })
 
   it.each(LOCALES)('%s has a non-empty wedding.viewPricing', (locale) => {
