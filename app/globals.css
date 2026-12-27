@@ -626,7 +626,11 @@
    is declared: overriding --bg-base alone would not change --background.
    ═══════════════════════════════════════════════════════════════════════════ */
 @layer utilities {
-  .home-editorial {
+  /* The cookie banner is mounted in the root layout, outside the homepage
+     tree: :has() gives it the homepage tokens (olive buttons instead of neon
+     lime) only while the homepage is on screen. Other pages are unchanged. */
+  .home-editorial,
+  body:has(.home-editorial) .consent-banner {
     --ivory: 42 38% 95%;            /* #F7F4ED — page */
     --ivory-soft: 45 40% 98%;       /* #FCFBF8 — forms and cards */
     --ivory-deep: 40 28% 90%;       /* #EAE4D6 — raised */
