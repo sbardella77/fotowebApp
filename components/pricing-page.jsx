@@ -515,7 +515,7 @@ export function PricingPage({ fromDashboard, highlightPlan, eventSlug, billingIn
   }, [highlightPlan])
 
   return (
-    <div className="relative min-h-screen bg-background font-body text-foreground">
+    <div className="editorial-page relative min-h-screen bg-background font-body text-foreground">
       <div className="noise-overlay" aria-hidden="true" />
       <MarketingNav ctaAction="link" />
 

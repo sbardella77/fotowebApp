@@ -1,6 +1,6 @@
 import './globals.css'
 import { Suspense } from 'react'
-import { Space_Grotesk, Inter, JetBrains_Mono } from 'next/font/google'
+import { Space_Grotesk, Inter, JetBrains_Mono, Fraunces } from 'next/font/google'
 import { cookies, headers } from 'next/headers'
 import { Ga4Provider } from '@/components/ga4-provider'
 import { GA4_ENABLED } from '@/lib/analytics/ga4-config'
@@ -22,7 +22,7 @@ const spaceGrotesk = Space_Grotesk({
 
 const inter = Inter({
   subsets: ['latin'],
-  weight: ['400', '500', '600'],
+  weight: ['400', '500', '600', '700'],
   variable: '--font-inter',
   display: 'swap',
 })
@@ -32,6 +32,14 @@ const jetbrainsMono = JetBrains_Mono({
   weight: ['400', '500'],
   variable: '--font-jetbrains-mono',
   display: 'swap',
+})
+
+// Editorial serif for marketing headings (.editorial-page h1/h2).
+const fraunces = Fraunces({
+  subsets: ['latin', 'latin-ext'],
+  variable: '--font-editorial',
+  display: 'swap',
+  axes: ['opsz'],
 })
 
 const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://snaprooms.app'
@@ -81,7 +89,7 @@ async function App({ children }) {
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: 'window.addEventListener("error",function(e){if(e.error instanceof DOMException&&e.error.name==="DataCloneError"&&e.message&&e.message.includes("PerformanceServerTiming")){e.stopImmediatePropagation();e.preventDefault()}},true);' }} />
       </head>
       <body
-        className={`${spaceGrotesk.variable} ${inter.variable} ${jetbrainsMono.variable} min-h-screen bg-background font-sans text-foreground antialiased`}
+        className={`${spaceGrotesk.variable} ${inter.variable} ${jetbrainsMono.variable} ${fraunces.variable} min-h-screen bg-background font-sans text-foreground antialiased`}
       >
         <I18nProvider initialLocale={locale} currency={currency} dictionary={getDictionarySubset(locale, currency, ROOT_NAMESPACES)}>
           <LocaleHtmlAttributes />

@@ -3,11 +3,13 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Loader2 } from 'lucide-react'
-import { LandingPage } from '@/components/landing-page'
+import { LandingPage, HOME_LAYOUT } from '@/components/landing-page'
 import { Button } from '@/components/ui/button'
 import { useTranslations } from '@/components/i18n-provider'
 import { SnapRoomsLogo, SnapRoomsIcon } from '@/components/marketing/logo'
 import { useCreateEventForm } from '@/lib/hooks/use-create-event-form'
+
+const HOME_ANALYTICS_PROPS = { home_layout: HOME_LAYOUT }
 
 export function HomePageClient({ locale = 'en' }) {
   const router = useRouter()
@@ -24,7 +26,7 @@ export function HomePageClient({ locale = 'en' }) {
     createError,
     setCreateError,
     createEvent,
-  } = useCreateEventForm({ variant: 'generic', locale })
+  } = useCreateEventForm({ variant: 'generic', locale, analyticsProps: HOME_ANALYTICS_PROPS })
 
   useEffect(() => {
     if (typeof window === 'undefined') return

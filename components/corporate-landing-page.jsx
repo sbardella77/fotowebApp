@@ -13,18 +13,15 @@ import {
   Lock,
   Globe,
   Monitor,
-  ArrowRight,
   CheckCircle2,
   Users,
   Camera,
 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { MarketingNav } from '@/components/marketing-nav'
 import { MarketingFooter } from '@/components/marketing-footer'
 import { useTranslations, useLocale } from '@/components/i18n-provider'
 import { localizedPath } from '@/lib/i18n/config'
-import { PhoneMockup } from '@/components/marketing/phone-mockup'
+import { EditorialHero, GuestBand, CompactCreateForm, EDITORIAL_LAYOUT } from '@/components/marketing/editorial'
 import { TrustStrip } from '@/components/marketing/trust-strip'
 import { HowItWorks } from '@/components/marketing/how-it-works'
 import { UseCaseCards } from '@/components/marketing/use-case-cards'
@@ -34,7 +31,10 @@ import { LandingCrossLinkSection } from '@/components/marketing/landing-cross-li
 import { LandingFaqSection } from '@/components/marketing/landing-faq-section'
 import { LandingFinalCtaSimple } from '@/components/marketing/landing-final-cta-simple'
 import { useScrollReveal } from '@/lib/hooks/use-scroll-reveal'
+import { imageAlt } from '@/lib/image-alt'
 import { useCreateEventForm } from '@/lib/hooks/use-create-event-form'
+
+const EDITORIAL_ANALYTICS_PROPS = { home_layout: EDITORIAL_LAYOUT }
 
 const CORPORATE_PHOTOS = [
   { src: '/marketing-placeholder/corporate-stage-thumb.jpg' },
@@ -61,109 +61,77 @@ export function CorporateLandingPage() {
     isCreating,
     createError,
     createEvent,
-  } = useCreateEventForm({ variant: 'corporate', locale })
+  } = useCreateEventForm({ variant: 'corporate', locale, analyticsProps: EDITORIAL_ANALYTICS_PROPS })
 
   return (
-    <div className="relative min-h-screen bg-background font-body text-foreground">
+    <div className="editorial-page relative min-h-screen bg-background font-body text-foreground">
       <div className="noise-overlay" aria-hidden="true" />
       <MarketingNav ctaAction="scroll" />
 
-      {/* Hero */}
-      <section id="main-content" className="relative overflow-hidden pt-24 pb-16 sm:pt-32 sm:pb-24">
-        <div className="absolute inset-0 bg-grid opacity-[0.06]" aria-hidden="true" />
-        <div
-          className="absolute inset-0"
-          style={{ background: 'radial-gradient(ellipse at 50% 0%, hsl(var(--primary) / 0.06) 0%, transparent 55%)' }}
-          aria-hidden="true"
-        />
+      <EditorialHero
+        id="main-content"
+        eyebrow={t.heroEyebrow}
+        title={
+          <>
+            {t.heroHeadline1}{' '}
+            <span className="text-accent-dark">{t.heroHeadline2}</span>
+          </>
+        }
+        subtitle={t.heroSubheadline}
+        primaryLabel={t.ctaButton}
+        locale={locale}
+        analyticsSource="corporate_hero"
+        mainPhoto={{ src: '/marketing-placeholder/corporate-celebration.jpg', position: '50% 40%' }}
+        sidePhotos={[
+          { src: '/marketing-placeholder/corporate-networking.jpg' },
+          { src: '/marketing-placeholder/corporate-stage.jpg' },
+        ]}
+        phoneVariant="corporate"
+        phonePhotos={CORPORATE_PHOTOS}
+      />
 
-        <div className="container relative px-4">
-          <div className="grid grid-cols-1 gap-12 lg:grid-cols-2 lg:items-center">
-            <div className="min-w-0 text-center lg:text-left">
-              <div className="animate-fade-up inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary px-3 py-1">
-                <Building2 className="h-3 w-3 text-accent-dark" aria-hidden="true" />
-                <span className="font-mono text-[0.65rem] font-medium uppercase tracking-[0.1em] text-muted-foreground">
-                  {t.heroEyebrow}
-                </span>
-              </div>
-              <h1 className="animate-fade-up delay-100 mt-6 font-display text-4xl font-extrabold leading-[1.08] tracking-[-0.03em] text-foreground sm:text-5xl lg:text-6xl text-balance">
-                {t.heroHeadline1}{' '}
-                <span className="text-accent-dark">{t.heroHeadline2}</span>
-              </h1>
-              <p className="animate-fade-up delay-200 mt-6 text-lg leading-relaxed text-muted-foreground sm:text-xl">
-                {t.heroSubheadline}
-              </p>
+      <GuestBand />
 
-              <div className="animate-fade-up delay-300 mt-8 flex justify-center lg:justify-start">
-                <TrustStrip
-                  items={[
-                    { icon: Shield, text: t.trustZeroIT },
-                    { icon: Users, text: t.trustUnlimitedAttendees },
-                    { icon: Lock, text: t.trustEnterprisePrivacy },
-                  ]}
-                />
-              </div>
-
-              {/* Create Form */}
-              <div id="create" className="animate-fade-up delay-400 mx-auto mt-10 max-w-lg rounded-2xl border border-border bg-card p-6 shadow-elevated lg:mx-0">
-                <div className="space-y-3">
-                  <Input
-                    placeholder={t.eventPlaceholder}
-                    value={eventName}
-                    onChange={(e) => setEventName(e.target.value)}
-                    onKeyDown={(e) => e.key === 'Enter' && createEvent()}
-                    className="h-12 rounded-lg border-border bg-secondary"
-                  />
-                  <Input
-                    placeholder={t.emailPlaceholder}
-                    type="email"
-                    value={ownerEmail}
-                    onChange={(e) => setOwnerEmail(e.target.value)}
-                    onKeyDown={(e) => e.key === 'Enter' && createEvent()}
-                    className="h-12 rounded-lg border-border bg-secondary"
-                  />
-                  <Button
-                    className="h-12 w-full cta-primary"
-                    onClick={createEvent}
-                    disabled={isCreating}
-                  >
-                    {isCreating ? (
-                      t.creating
-                    ) : (
-                      <>
-                        {t.ctaButton}
-                        <ArrowRight className="ml-2 h-4 w-4" />
-                      </>
-                    )}
-                  </Button>
+      {/* Create */}
+      <section className="py-14 sm:py-20" aria-labelledby="create-heading">
+        <div className="container px-4">
+          <div id="create" className="scroll-mt-24">
+            <CompactCreateForm
+              headingId="create-heading"
+              title={tLanding.createSectionTitle}
+              description={tLanding.createSectionDesc}
+              eventName={eventName}
+              setEventName={setEventName}
+              ownerEmail={ownerEmail}
+              setOwnerEmail={setOwnerEmail}
+              isCreating={isCreating}
+              onCreate={createEvent}
+              buttonLabel={t.ctaButton}
+              namePlaceholder={t.eventPlaceholder}
+              emailPlaceholder={t.emailPlaceholder}
+              footer={<p className="mt-3 text-center text-sm text-muted-foreground">{t.formHelper}</p>}
+            >
+              {createError && (
+                <div className="mx-auto mt-4 max-w-lg rounded-xl border border-destructive/20 bg-destructive/10 p-5 text-left">
+                  <p className="text-sm font-medium text-destructive">{createError.error || tLanding.genericError}</p>
                 </div>
-                {createError && (
-                  <div className="mt-3 rounded-xl border border-destructive/20 bg-destructive/10 p-3 text-left">
-                    <p className="text-sm font-medium text-destructive">{createError.error || tLanding.genericError}</p>
-                  </div>
-                )}
-                <p className="mt-3 text-center font-mono text-[0.65rem] uppercase tracking-[0.1em] text-muted-foreground">
-                  {t.formHelper}
-                </p>
-              </div>
-            </div>
-
-            {/* Right: PhoneMockup — visible at every breakpoint */}
-            <div className="animate-fade-up delay-200 relative flex min-w-0 justify-center lg:justify-end">
-              <div className="relative w-full max-w-[320px] xl:origin-right xl:scale-110 2xl:scale-125">
-                <div className="absolute -inset-8 rounded-full bg-primary/10 blur-3xl" aria-hidden="true" />
-                <PhoneMockup
-                  variant="corporate"
-                  photos={CORPORATE_PHOTOS}
-                />
-              </div>
-            </div>
+              )}
+            </CompactCreateForm>
+          </div>
+          <div className="mt-8 flex justify-center">
+            <TrustStrip
+              items={[
+                { icon: Shield, text: t.trustZeroIT },
+                { icon: Users, text: t.trustUnlimitedAttendees },
+                { icon: Lock, text: t.trustEnterprisePrivacy },
+              ]}
+            />
           </div>
         </div>
       </section>
 
       {/* Problem */}
-      <section className="border-t border-border bg-card py-20 sm:py-28">
+      <section className="border-t border-border bg-card py-16 sm:py-24">
         <div className="container px-4">
           <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 sm:items-center">
             <div className="reveal min-w-0">
@@ -181,7 +149,7 @@ export function CorporateLandingPage() {
               <div className="relative aspect-[4/3]">
                 <Image
                   src="/marketing-placeholder/corporate-networking-card.jpg"
-                  alt=""
+                  alt={imageAlt(tLanding, '/marketing-placeholder/corporate-networking-card.jpg')}
                   fill
                   sizes="(min-width: 640px) 50vw, 100vw"
                   className="object-cover"
@@ -209,7 +177,7 @@ export function CorporateLandingPage() {
       </section>
 
       {/* How It Works */}
-      <section className="relative py-24 sm:py-32">
+      <section className="relative py-16 sm:py-24">
         <div className="container px-4">
           <div className="reveal">
             <SectionHeader label={t.howItWorksLabel} title={t.howItWorksTitle} />
@@ -221,7 +189,7 @@ export function CorporateLandingPage() {
       </section>
 
       {/* Why Corporate */}
-      <section className="relative border-t border-border py-24 sm:py-32">
+      <section className="relative border-t border-border bg-card py-16 sm:py-24">
         <div className="container px-4">
           <div className="reveal">
             <SectionHeader label={t.featuresLabel} title={t.featuresTitle} />
@@ -279,7 +247,7 @@ export function CorporateLandingPage() {
       </section>
 
       {/* Use Cases */}
-      <section className="relative py-24 sm:py-32">
+      <section className="relative py-16 sm:py-24">
         <div className="container px-4">
           <div className="reveal">
             <SectionHeader label={t.useCasesLabel} title={t.useCasesTitle} />
@@ -298,7 +266,7 @@ export function CorporateLandingPage() {
       </section>
 
       {/* QR Section */}
-      <section className="relative overflow-hidden border-t border-border py-24 sm:py-32">
+      <section className="relative overflow-hidden border-t border-border bg-card py-16 sm:py-24">
         <div className="container px-4">
           <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 sm:items-center">
             <div className="reveal min-w-0">
@@ -320,7 +288,7 @@ export function CorporateLandingPage() {
                 <div className="absolute -inset-6 rounded-full bg-primary/10 blur-3xl" aria-hidden="true" />
                 <div className="relative overflow-hidden rounded-2xl border border-border shadow-elevated">
                   <div className="relative aspect-square">
-                    <Image src="/marketing-placeholder/corporate-detail-square.jpg" alt="" fill sizes="384px" className="object-cover" />
+                    <Image src="/marketing-placeholder/corporate-detail-square.jpg" alt={imageAlt(tLanding, '/marketing-placeholder/corporate-detail-square.jpg')} fill sizes="384px" className="object-cover" />
                     <div
                       className="absolute inset-0"
                       aria-hidden="true"
@@ -381,7 +349,7 @@ export function CorporateLandingPage() {
       {/* FAQ */}
       <LandingFaqSection
         title={t.faqTitle}
-        sectionClassName="relative border-t border-border py-24 sm:py-32"
+        sectionClassName="relative border-t border-border py-16 sm:py-24"
         questions={[
           { q: t.faq1Question, a: t.faq1Answer },
           { q: t.faq2Question, a: t.faq2Answer },

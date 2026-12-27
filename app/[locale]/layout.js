@@ -3,6 +3,7 @@ import { headers } from 'next/headers'
 import { LOCALES } from '@/lib/i18n/config'
 import { I18nProvider } from '@/components/i18n-provider'
 import { LocaleHtmlAttributes } from '@/components/locale-html-attributes'
+import { ScrollReveal } from '@/components/scroll-reveal'
 import { getDictionarySubset } from '@/lib/i18n/dictionary-subset'
 import { currencyForHeaders } from '@/lib/server/request-currency'
 
@@ -23,6 +24,7 @@ export default async function LocaleLayout({ children, params }) {
   return (
     <I18nProvider initialLocale={locale} currency={currency} dictionary={getDictionarySubset(locale, currency, LOCALE_LAYOUT_NAMESPACES)}>
       <LocaleHtmlAttributes />
+      <ScrollReveal />
       {children}
     </I18nProvider>
   )

@@ -17,18 +17,18 @@ import {
   Users,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { EditorialHero, GuestBand, CompactCreateForm, EDITORIAL_LAYOUT } from '@/components/marketing/editorial'
 import { MarketingNav } from '@/components/marketing-nav'
 import { MarketingFooter } from '@/components/marketing-footer'
 import { useTranslations } from '@/components/i18n-provider'
 import { localizedPath } from '@/lib/i18n/config'
-import { PhoneMockup } from '@/components/marketing/phone-mockup'
 import { TrustStrip } from '@/components/marketing/trust-strip'
 import { HowItWorks } from '@/components/marketing/how-it-works'
 import { SectionHeader } from '@/components/marketing/section-header'
 import { LandingCrossLinkSection } from '@/components/marketing/landing-cross-link-section'
 import { LandingFinalCtaSimple } from '@/components/marketing/landing-final-cta-simple'
 import { useScrollReveal } from '@/lib/hooks/use-scroll-reveal'
+import { imageAlt } from '@/lib/image-alt'
 import { useCreateEventForm } from '@/lib/hooks/use-create-event-form'
 
 const PHOTOGRAPHER_PHOTOS = [
@@ -39,6 +39,8 @@ const PHOTOGRAPHER_PHOTOS = [
   { src: '/marketing-placeholder/photographer-camera-thumb.jpg' },
   { src: '/marketing-placeholder/photographer-review-thumb.jpg' },
 ]
+
+const EDITORIAL_ANALYTICS_PROPS = { home_layout: EDITORIAL_LAYOUT }
 
 export function PhotographersLandingPage({ locale }) {
   const t = useTranslations('photographers')
@@ -55,113 +57,75 @@ export function PhotographersLandingPage({ locale }) {
     isCreating,
     createError,
     createEvent,
-  } = useCreateEventForm({ variant: 'photographers', locale })
+  } = useCreateEventForm({ variant: 'photographers', locale, analyticsProps: EDITORIAL_ANALYTICS_PROPS })
 
   return (
-    <div className="relative min-h-screen bg-background font-body text-foreground">
-      <div className="noise-overlay" aria-hidden="true" />
+    <div className="editorial-page relative min-h-screen bg-background font-body text-foreground">
       <MarketingNav ctaAction="scroll" />
 
       {/* Hero */}
-      <section id="main-content" className="relative overflow-hidden pt-24 pb-16 sm:pt-32 sm:pb-24">
-        <div className="absolute inset-0 bg-grid opacity-[0.06]" aria-hidden="true" />
-        <div
-          className="absolute inset-0"
-          style={{ background: 'radial-gradient(ellipse at 50% 0%, hsl(var(--primary) / 0.06) 0%, transparent 55%)' }}
-          aria-hidden="true"
-        />
+      <EditorialHero
+        id="main-content"
+        locale={locale}
+        analyticsSource="photographers_hero"
+        eyebrow={t.heroEyebrow}
+        title={
+          <>
+            {t.heroHeadline1}{' '}
+            <span className="italic text-accent-dark">{t.heroHeadline2}</span>
+          </>
+        }
+        subtitle={t.heroSubheadline}
+        primaryLabel={t.ctaButton}
+        mainPhoto={{ src: '/marketing-placeholder/photographer-candid.jpg' }}
+        sidePhotos={[
+          { src: '/marketing-placeholder/photographer-shooting.jpg' },
+          { src: '/marketing-placeholder/photographer-review.jpg' },
+        ]}
+        phoneVariant="photographer"
+        phonePhotos={PHOTOGRAPHER_PHOTOS}
+      />
 
-        <div className="container relative px-4">
-          <div className="mx-auto max-w-3xl text-center">
-            <div className="animate-fade-up inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary px-3 py-1">
-              <Camera className="h-3 w-3 text-accent-dark" aria-hidden="true" />
-              <span className="font-mono text-[0.65rem] font-medium uppercase tracking-[0.1em] text-muted-foreground">
-                {t.heroEyebrow}
-              </span>
-            </div>
-            <h1 className="animate-fade-up delay-100 mt-6 font-display text-4xl font-extrabold leading-[1.08] tracking-[-0.03em] text-foreground sm:text-5xl text-balance">
-              {t.heroHeadline1}{' '}
-              <span className="text-accent-dark">{t.heroHeadline2}</span>
-            </h1>
-            <p className="animate-fade-up delay-200 mt-6 text-lg leading-relaxed text-muted-foreground sm:text-xl">
-              {t.heroSubheadline}
-            </p>
-            <div className="animate-fade-up delay-300 mt-8 flex justify-center">
-              <TrustStrip items={[
-                { icon: Infinity, text: t.trustUnlimitedEvents },
-                { icon: Download, text: t.trustBulkDownload },
-                { icon: Lock, text: t.trustPrivate },
-              ]} />
-            </div>
-          </div>
+      <GuestBand />
 
-          <div className="mx-auto mt-12 grid max-w-5xl grid-cols-1 items-center gap-10 sm:grid-cols-2">
-            {/* Create Form */}
-            <div id="create" className="reveal min-w-0">
-              <div className="rounded-2xl border border-border bg-card p-6 shadow-elevated">
-                <div className="space-y-3">
-                  <Input
-                    placeholder={t.eventPlaceholder}
-                    value={eventName}
-                    onChange={(e) => setEventName(e.target.value)}
-                    onKeyDown={(e) => e.key === 'Enter' && createEvent()}
-                    className="h-12 rounded-lg border-border bg-secondary"
-                  />
-                  <Input
-                    placeholder={t.emailPlaceholder}
-                    type="email"
-                    value={ownerEmail}
-                    onChange={(e) => setOwnerEmail(e.target.value)}
-                    onKeyDown={(e) => e.key === 'Enter' && createEvent()}
-                    className="h-12 rounded-lg border-border bg-secondary"
-                  />
-                  <Button
-                    className="h-12 w-full cta-primary"
-                    onClick={createEvent}
-                    disabled={isCreating}
-                  >
-                    {isCreating ? (
-                      <>{t.creating}</>
-                    ) : (
-                      <>
-                        {t.ctaButton}
-                        <ArrowRight className="ml-2 h-4 w-4" />
-                      </>
-                    )}
-                  </Button>
+      {/* Create */}
+      <section className="py-14 sm:py-20" aria-labelledby="create-heading">
+        <div className="container px-4">
+          <div id="create" className="scroll-mt-24">
+            <CompactCreateForm
+              headingId="create-heading"
+              title={tLanding.createSectionTitle}
+              description={tLanding.createSectionDesc}
+              eventName={eventName}
+              setEventName={setEventName}
+              ownerEmail={ownerEmail}
+              setOwnerEmail={setOwnerEmail}
+              isCreating={isCreating}
+              onCreate={createEvent}
+              buttonLabel={isCreating ? t.creating : t.ctaButton}
+              namePlaceholder={t.eventPlaceholder}
+              emailPlaceholder={t.emailPlaceholder}
+              footer={<p className="mt-3 text-center text-sm text-muted-foreground">{t.formHelper}</p>}
+            >
+              {createError && (
+                <div className="mx-auto mt-4 max-w-lg rounded-xl border border-destructive/20 bg-destructive/10 p-3 text-left">
+                  <p className="text-sm font-medium text-destructive">{createError.error || tLanding.genericError}</p>
                 </div>
-                {createError && (
-                  <div className="mt-3 rounded-xl border border-destructive/20 bg-destructive/10 p-3 text-left">
-                    <p className="text-sm font-medium text-destructive">{createError.error || tLanding.genericError}</p>
-                  </div>
-                )}
-                <p className="mt-3 text-center font-mono text-[0.65rem] uppercase tracking-[0.1em] text-muted-foreground">
-                  {t.formHelper}
-                </p>
-              </div>
-            </div>
-
-            {/* Phone Mockup */}
-            <div className="reveal relative min-w-0 flex justify-center" style={{ transitionDelay: '100ms' }}>
-              <div className="absolute -inset-8 rounded-full bg-primary/10 blur-3xl" aria-hidden="true" />
-              <PhoneMockup
-                variant="photographer"
-                photos={PHOTOGRAPHER_PHOTOS}
-              />
-            </div>
+              )}
+            </CompactCreateForm>
           </div>
         </div>
       </section>
 
       {/* Problem / Solution */}
-      <section className="border-t border-border bg-card py-20 sm:py-28">
+      <section className="border-t border-border bg-card py-16 sm:py-24">
         <div className="container px-4">
           <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 sm:items-center">
             <div className="reveal min-w-0 overflow-hidden rounded-2xl border border-border shadow-elevated">
               <div className="relative aspect-[4/3]">
                 <Image
                   src="/marketing-placeholder/photographer-shooting-card.jpg"
-                  alt=""
+                  alt={imageAlt(tLanding, '/marketing-placeholder/photographer-shooting-card.jpg')}
                   fill
                   sizes="(min-width: 640px) 50vw, 100vw"
                   className="object-cover"
@@ -211,7 +175,7 @@ export function PhotographersLandingPage({ locale }) {
       </section>
 
       {/* Features Grid */}
-      <section className="relative py-24 sm:py-32">
+      <section className="relative py-16 sm:py-24">
         <div className="container px-4">
           <div className="reveal">
             <SectionHeader
@@ -269,11 +233,18 @@ export function PhotographersLandingPage({ locale }) {
               </div>
             ))}
           </div>
+          <div className="mt-10">
+            <TrustStrip items={[
+              { icon: Infinity, text: t.trustUnlimitedEvents },
+              { icon: Download, text: t.trustBulkDownload },
+              { icon: Lock, text: t.trustPrivate },
+            ]} />
+          </div>
         </div>
       </section>
 
       {/* How It Works */}
-      <section className="border-t border-border bg-card py-20 sm:py-28">
+      <section className="border-t border-border bg-card py-16 sm:py-24">
         <div className="container px-4">
           <div className="reveal">
             <SectionHeader
@@ -288,7 +259,7 @@ export function PhotographersLandingPage({ locale }) {
       </section>
 
       {/* Use-Case Callout */}
-      <section className="relative py-24 sm:py-32">
+      <section className="relative py-16 sm:py-24">
         <div className="container px-4">
           <div className="mx-auto max-w-3xl reveal">
             <div className="rounded-2xl border border-border bg-surface p-8 sm:p-10 shadow-elevated text-center">
@@ -305,7 +276,7 @@ export function PhotographersLandingPage({ locale }) {
       </section>
 
       {/* Pricing Teaser */}
-      <section className="border-t border-border bg-card py-20 sm:py-28">
+      <section className="border-t border-border bg-card py-16 sm:py-24">
         <div className="container px-4">
           <div className="reveal">
             <SectionHeader
@@ -393,7 +364,7 @@ export function PhotographersLandingPage({ locale }) {
         primaryLabel={t.finalCta}
         secondaryHref={localizedPath(locale, '/pricing')}
         secondaryLabel={t.viewPricing}
-        sectionClassName="relative py-24 sm:py-32"
+        sectionClassName="relative py-16 sm:py-24"
       />
 
       <MarketingFooter />

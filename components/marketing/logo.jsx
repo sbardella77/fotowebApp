@@ -45,7 +45,7 @@ export function SnapRoomsLogo({ variant = 'full', size = 'md', href, className =
     <>
       <SnapRoomsIcon className={`${iconSize} shrink-0 transition-transform group-hover:scale-105`} />
       {variant === 'full' && (
-        <span className={`font-display ${wordmarkSize} font-bold tracking-tight text-foreground`}>
+        <span className={`brand-wordmark font-display ${wordmarkSize} font-bold tracking-tight text-foreground`}>
           SnapRooms
         </span>
       )}
