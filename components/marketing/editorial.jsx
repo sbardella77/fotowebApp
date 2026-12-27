@@ -16,6 +16,7 @@ import { localizedPath } from '@/lib/i18n/config'
 import { trackEvent } from '@/lib/analytics/track-client'
 import { EVENT_DEMO_LINK_CLICKED } from '@/lib/analytics/events'
 import { PhoneMockup } from '@/components/marketing/phone-mockup'
+import { imageAlt } from '@/lib/image-alt'
 
 /** Analytics dimension for the editorial layout, so demo clicks and event
  *  creations can be compared across designs in PostHog. */
@@ -116,10 +117,10 @@ export function EditorialHero({
 
           <div className="relative pb-6 lg:pb-0">
             <div className="grid grid-cols-[1fr_0.42fr] gap-3 sm:gap-4">
-              <div className="relative row-span-2 aspect-[4/5] overflow-hidden rounded-[1.5rem] bg-secondary shadow-elevated sm:aspect-[5/6]">
+              <div className="hero-photo-in relative row-span-2 aspect-[4/5] overflow-hidden rounded-[1.5rem] bg-secondary shadow-elevated sm:aspect-[5/6]">
                 <Image
                   src={mainPhoto.src}
-                  alt={mainPhoto.alt ?? ''}
+                  alt={mainPhoto.alt || imageAlt(t, mainPhoto.src)}
                   fill
                   priority
                   sizes="(min-width: 1400px) 480px, (min-width: 1024px) 36vw, 66vw"
@@ -127,11 +128,15 @@ export function EditorialHero({
                   style={{ objectPosition: mainPhoto.position || '50% 50%' }}
                 />
               </div>
-              {sidePhotos.slice(0, 2).map((photo) => (
-                <div key={photo.src} className="relative overflow-hidden rounded-[1.25rem] bg-secondary shadow-card">
+              {sidePhotos.slice(0, 2).map((photo, i) => (
+                <div
+                  key={photo.src}
+                  className="hero-photo-in relative overflow-hidden rounded-[1.25rem] bg-secondary shadow-card"
+                  style={{ animationDelay: `${150 + i * 120}ms` }}
+                >
                   <Image
                     src={photo.src}
-                    alt={photo.alt ?? ''}
+                    alt={photo.alt || imageAlt(t, photo.src)}
                     fill
                     sizes="(min-width: 1024px) 200px, 30vw"
                     className="object-cover"
@@ -143,7 +148,7 @@ export function EditorialHero({
 
             {/* The product, in the foreground: the guest gallery on a phone. */}
             <div
-              className="pointer-events-none absolute bottom-0 left-2 aspect-[280/422] w-[150px] [--phone-scale:0.536] sm:left-4 sm:w-[190px] sm:[--phone-scale:0.679] lg:-bottom-8 lg:-left-12 lg:w-[220px] lg:[--phone-scale:0.786] xl:w-[240px] xl:[--phone-scale:0.857]"
+              className="hero-phone-in pointer-events-none absolute bottom-0 left-2 aspect-[280/422] w-[150px] [--phone-scale:0.536] sm:left-4 sm:w-[190px] sm:[--phone-scale:0.679] lg:-bottom-8 lg:-left-12 lg:w-[220px] lg:[--phone-scale:0.786] xl:w-[240px] xl:[--phone-scale:0.857]"
               aria-hidden="true"
             >
               <div className="absolute left-0 top-0 w-[280px] origin-top-left" style={{ transform: 'scale(var(--phone-scale))' }}>

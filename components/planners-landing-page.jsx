@@ -29,6 +29,7 @@ import { UseCasePreview } from '@/components/marketing/use-case-preview'
 import { SectionHeader } from '@/components/marketing/section-header'
 import { LandingFinalCtaSimple } from '@/components/marketing/landing-final-cta-simple'
 import { useScrollReveal } from '@/lib/hooks/use-scroll-reveal'
+import { imageAlt } from '@/lib/image-alt'
 import { useCreateEventForm } from '@/lib/hooks/use-create-event-form'
 
 const EDITORIAL_ANALYTICS_PROPS = { home_layout: EDITORIAL_LAYOUT }
@@ -77,10 +78,10 @@ export function PlannersLandingPage({ locale }) {
         primaryLabel={t.ctaButton}
         locale={locale}
         analyticsSource="planners_hero"
-        mainPhoto={{ src: '/marketing-placeholder/planner-setup.jpg', alt: '' }}
+        mainPhoto={{ src: '/marketing-placeholder/planner-setup.jpg' }}
         sidePhotos={[
-          { src: '/marketing-placeholder/planner-vendor.jpg', alt: '' },
-          { src: '/marketing-placeholder/planner-checklist.jpg', alt: '' },
+          { src: '/marketing-placeholder/planner-vendor.jpg' },
+          { src: '/marketing-placeholder/planner-checklist.jpg' },
         ]}
         phoneVariant="planner"
         phonePhotos={PLANNER_PHOTOS}
@@ -134,7 +135,7 @@ export function PlannersLandingPage({ locale }) {
               <div className="relative aspect-[4/3]">
                 <Image
                   src="/marketing-placeholder/planner-working-card.jpg"
-                  alt=""
+                  alt={imageAlt(tLanding, '/marketing-placeholder/planner-working-card.jpg')}
                   fill
                   sizes="(min-width: 640px) 50vw, 100vw"
                   className="object-cover"

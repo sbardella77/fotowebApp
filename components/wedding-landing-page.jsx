@@ -43,6 +43,7 @@ import { SectionHeader } from '@/components/marketing/section-header'
 import { LandingCrossLinkSection } from '@/components/marketing/landing-cross-link-section'
 import { ArticleLink } from '@/components/marketing/article-link'
 import { useScrollReveal } from '@/lib/hooks/use-scroll-reveal'
+import { imageAlt } from '@/lib/image-alt'
 import { useCreateEventForm } from '@/lib/hooks/use-create-event-form'
 
 const EDITORIAL_ANALYTICS_PROPS = { home_layout: EDITORIAL_LAYOUT }
@@ -112,10 +113,10 @@ export function WeddingLandingPage({ locale = 'en' }) {
         }
         subtitle={t.heroSubheadline}
         primaryLabel={t.ctaButton}
-        mainPhoto={{ src: '/marketing-placeholder/wedding-group.jpg', alt: '', position: '50% 40%' }}
+        mainPhoto={{ src: '/marketing-placeholder/wedding-group.jpg', position: '50% 40%' }}
         sidePhotos={[
-          { src: '/marketing-placeholder/wedding-couple.jpg', alt: '', position: '55% 40%' },
-          { src: '/marketing-placeholder/wedding-toast.jpg', alt: '', position: '50% 30%' },
+          { src: '/marketing-placeholder/wedding-couple.jpg', position: '55% 40%' },
+          { src: '/marketing-placeholder/wedding-toast.jpg', position: '50% 30%' },
         ]}
         phoneVariant="wedding"
       />
@@ -262,7 +263,7 @@ export function WeddingLandingPage({ locale = 'en' }) {
                     <div className="relative aspect-square">
                       <Image
                         src="/marketing-placeholder/wedding-detail-square.jpg"
-                        alt=""
+                        alt={imageAlt(tLanding, '/marketing-placeholder/wedding-detail-square.jpg')}
                         fill
                         sizes="384px"
                         className="object-cover"

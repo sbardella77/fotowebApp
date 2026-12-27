@@ -28,6 +28,7 @@ import { SectionHeader } from '@/components/marketing/section-header'
 import { LandingCrossLinkSection } from '@/components/marketing/landing-cross-link-section'
 import { LandingFinalCtaSimple } from '@/components/marketing/landing-final-cta-simple'
 import { useScrollReveal } from '@/lib/hooks/use-scroll-reveal'
+import { imageAlt } from '@/lib/image-alt'
 import { useCreateEventForm } from '@/lib/hooks/use-create-event-form'
 
 const PHOTOGRAPHER_PHOTOS = [
@@ -76,10 +77,10 @@ export function PhotographersLandingPage({ locale }) {
         }
         subtitle={t.heroSubheadline}
         primaryLabel={t.ctaButton}
-        mainPhoto={{ src: '/marketing-placeholder/photographer-candid.jpg', alt: '' }}
+        mainPhoto={{ src: '/marketing-placeholder/photographer-candid.jpg' }}
         sidePhotos={[
-          { src: '/marketing-placeholder/photographer-shooting.jpg', alt: '' },
-          { src: '/marketing-placeholder/photographer-review.jpg', alt: '' },
+          { src: '/marketing-placeholder/photographer-shooting.jpg' },
+          { src: '/marketing-placeholder/photographer-review.jpg' },
         ]}
         phoneVariant="photographer"
         phonePhotos={PHOTOGRAPHER_PHOTOS}
@@ -124,7 +125,7 @@ export function PhotographersLandingPage({ locale }) {
               <div className="relative aspect-[4/3]">
                 <Image
                   src="/marketing-placeholder/photographer-shooting-card.jpg"
-                  alt=""
+                  alt={imageAlt(tLanding, '/marketing-placeholder/photographer-shooting-card.jpg')}
                   fill
                   sizes="(min-width: 640px) 50vw, 100vw"
                   className="object-cover"

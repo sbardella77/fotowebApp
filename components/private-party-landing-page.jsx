@@ -28,6 +28,7 @@ import { LandingCrossLinkSection } from '@/components/marketing/landing-cross-li
 import { LandingFaqSection } from '@/components/marketing/landing-faq-section'
 import { LandingFinalCtaSimple } from '@/components/marketing/landing-final-cta-simple'
 import { useScrollReveal } from '@/lib/hooks/use-scroll-reveal'
+import { imageAlt } from '@/lib/image-alt'
 import { useCreateEventForm } from '@/lib/hooks/use-create-event-form'
 
 const EDITORIAL_ANALYTICS_PROPS = { home_layout: EDITORIAL_LAYOUT }
@@ -78,10 +79,10 @@ export function PrivatePartyLandingPage() {
         analyticsSource="private_party_hero"
         phoneVariant="party"
         phonePhotos={PRIVATE_PARTY_PHOTOS}
-        mainPhoto={{ src: '/marketing-placeholder/party-dinner.jpg', alt: '', }}
+        mainPhoto={{ src: '/marketing-placeholder/party-dinner.jpg', }}
         sidePhotos={[
-          { src: '/marketing-placeholder/party-toast.jpg', alt: '' },
-          { src: '/marketing-placeholder/party-celebration.jpg', alt: '' },
+          { src: '/marketing-placeholder/party-toast.jpg' },
+          { src: '/marketing-placeholder/party-celebration.jpg' },
         ]}
       />
 
@@ -145,7 +146,7 @@ export function PrivatePartyLandingPage() {
               <div className="relative aspect-[4/3]">
                 <Image
                   src="/marketing-placeholder/party-dinner-card.jpg"
-                  alt=""
+                  alt={imageAlt(tLanding, '/marketing-placeholder/party-dinner-card.jpg')}
                   fill
                   sizes="(min-width: 640px) 50vw, 100vw"
                   className="object-cover"
@@ -265,7 +266,7 @@ export function PrivatePartyLandingPage() {
                 <div className="absolute -inset-6 rounded-full bg-primary/10 blur-3xl" aria-hidden="true" />
                 <div className="relative overflow-hidden rounded-2xl border border-border shadow-elevated">
                   <div className="relative aspect-square">
-                    <Image src="/marketing-placeholder/party-conversation-square.jpg" alt="" fill sizes="384px" className="object-cover" />
+                    <Image src="/marketing-placeholder/party-conversation-square.jpg" alt={imageAlt(tLanding, '/marketing-placeholder/party-conversation-square.jpg')} fill sizes="384px" className="object-cover" />
                     <div
                       className="absolute inset-0"
                       aria-hidden="true"

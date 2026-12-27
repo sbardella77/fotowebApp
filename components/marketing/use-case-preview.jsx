@@ -2,6 +2,8 @@
 
 import Image from 'next/image'
 import { ArrowRight } from 'lucide-react'
+import { useTranslations } from '@/components/i18n-provider'
+import { imageAlt } from '@/lib/image-alt'
 
 /**
  * Photography-backed use-case tiles that link directly to the real
@@ -12,6 +14,7 @@ import { ArrowRight } from 'lucide-react'
  */
 export function UseCasePreview({ items, size = 'default' }) {
   const large = size === 'large'
+  const tLanding = useTranslations('landing')
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {items.map((item, i) => (
@@ -23,7 +26,7 @@ export function UseCasePreview({ items, size = 'default' }) {
         >
           <Image
             src={item.photoSrc}
-            alt=""
+            alt={item.alt ?? imageAlt(tLanding, item.photoSrc)}
             fill
             sizes="(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw"
             className="object-cover transition-transform duration-500 group-hover:scale-105"
