@@ -7,15 +7,18 @@ import { ArrowRight } from 'lucide-react'
  * Photography-backed use-case tiles that link directly to the real
  * segment/vertical pages (localizedPath already applied by the caller).
  * Each item: { href, icon, title, desc, photoSrc }.
+ * `size="large"`: taller tiles, larger titles and unclamped descriptions
+ * (homepage editorial layout); the default keeps the compact tiles.
  */
-export function UseCasePreview({ items }) {
+export function UseCasePreview({ items, size = 'default' }) {
+  const large = size === 'large'
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {items.map((item, i) => (
         <a
           key={item.href}
           href={item.href}
-          className="reveal group relative flex min-h-[220px] flex-col justify-end overflow-hidden rounded-2xl border border-border shadow-subtle transition-all duration-300 hover:-translate-y-1 hover:shadow-elevated"
+          className={`reveal group relative flex ${large ? 'min-h-[300px] sm:min-h-[340px]' : 'min-h-[220px]'} flex-col justify-end overflow-hidden rounded-2xl border border-border shadow-subtle transition-all duration-300 hover:-translate-y-1 hover:shadow-elevated`}
           style={{ transitionDelay: `${i * 70}ms` }}
         >
           <Image
@@ -34,11 +37,11 @@ export function UseCasePreview({ items }) {
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/15 backdrop-blur-sm">
               <item.icon className="h-4.5 w-4.5 text-white" aria-hidden="true" />
             </div>
-            <h3 className="mt-3 font-display text-base font-bold tracking-tight text-white">
+            <h3 className={`mt-3 font-display font-bold tracking-tight text-white ${large ? 'text-xl sm:text-2xl' : 'text-base'}`}>
               {item.title}
             </h3>
             {item.desc && (
-              <p className="mt-1 text-xs text-white/80 leading-relaxed line-clamp-2">
+              <p className={large ? 'mt-1.5 text-sm text-white/90 leading-relaxed sm:text-base' : 'mt-1 text-xs text-white/80 leading-relaxed line-clamp-2'}>
                 {item.desc}
               </p>
             )}

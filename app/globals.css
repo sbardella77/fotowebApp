@@ -627,40 +627,58 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 @layer utilities {
   .home-editorial {
-    --ivory: 42 40% 95%;            /* #F8F4EB — page */
-    --ivory-soft: 42 45% 98%;       /* #FCFAF5 — cards */
+    --ivory: 42 38% 95%;            /* #F7F4ED — page */
+    --ivory-soft: 45 40% 98%;       /* #FCFBF8 — forms and cards */
     --ivory-deep: 40 28% 90%;       /* #EAE4D6 — raised */
-    --olive: 78 30% 26%;            /* #4A562F — primary actions */
+    --olive: 78 30% 26%;            /* #4A562E — actions, accent headings, bands */
     --olive-hover: 78 32% 20%;      /* #3A4424 */
     --olive-soft: 78 22% 88%;       /* #DFE3D3 */
-    --lime: 68 74% 68%;             /* #DDEB72 — brand accent, used sparingly */
+    --lime: 68 74% 68%;             /* #DAEA71 — small brand details only */
+    --ink: 75 18% 13%;              /* #24271B — text */
 
-    --font-display: var(--font-editorial), Georgia, 'Times New Roman', serif;
+    /* Inter everywhere (nav, body, buttons, forms, card titles); the serif is
+       applied to h1/h2 only, below. The logo keeps Space Grotesk. */
+    --font-display: var(--font-body);
 
     --background: var(--ivory);
-    --foreground: 75 18% 13%;       /* #24271B — olive-black text */
+    --foreground: var(--ink);
     --card: var(--ivory-soft);
-    --card-foreground: 75 18% 13%;
+    --card-foreground: var(--ink);
     --popover: var(--ivory-soft);
-    --popover-foreground: 75 18% 13%;
+    --popover-foreground: var(--ink);
     --secondary: var(--ivory-deep);
-    --secondary-foreground: 75 18% 13%;
+    --secondary-foreground: var(--ink);
     --muted: var(--ivory-deep);
-    --muted-foreground: 60 6% 33%;  /* #59584F — AA on ivory */
+    --muted-foreground: 60 6% 33%;  /* #59584F — 6.6:1 on ivory */
     --accent-dark: var(--olive);    /* text-accent-dark → olive, not neon lime */
     --border-subtle: 42 20% 82%;
     --border: 42 20% 82%;
-    --input: 42 16% 74%;
+    --input: 42 12% 62%;            /* form borders ≥ 3:1 against the surface */
     --primary: var(--olive);
     --primary-foreground: var(--ivory-soft);
     --ring: var(--olive);
-    --text-disabled: 42 8% 58%;
+    --text-disabled: 50 5% 40%;     /* #6B6A61 — placeholders ≥ 4.5:1 (WCAG 1.4.3) */
   }
 
-  .home-editorial .font-display {
+  /* Editorial serif for the main headings only. */
+  .home-editorial h1,
+  .home-editorial h2 {
+    font-family: var(--font-editorial), Georgia, 'Times New Roman', serif;
     font-weight: 500;
     letter-spacing: -0.015em;
     font-optical-sizing: auto;
+  }
+
+  /* No monospace on the homepage: small labels use Inter. */
+  .home-editorial .font-mono {
+    font-family: var(--font-body);
+    letter-spacing: 0.06em;
+  }
+
+  /* Olive band: ivory text, lime details. */
+  .home-editorial .band-olive {
+    background: hsl(var(--olive));
+    color: hsl(var(--ivory-soft));
   }
 
   /* The wordmark is part of the brand mark: it keeps Space Grotesk. */
